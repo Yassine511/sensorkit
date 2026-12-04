@@ -5,6 +5,26 @@ Pick a sensor, your MCU and your supply: get the wiring, divider / level shifter
 - Design brief and engineering math: [docs/DESIGN.md](docs/DESIGN.md)
 - First 10 sensors with sources: [docs/SENSORS.md](docs/SENSORS.md)
 
+## Screenshots
+
+**Interactive wiring.** The schematic is drawn from the design. Tap any part to see why it is there, the formula that sized it and the datasheet page it comes from.
+
+<p>
+  <img src="docs/screenshots/wiring-ad8232-light.png" alt="AD8232 wiring: sensor, 2-pole high-pass and Sallen-Key low-pass filter blocks, divider into the ESP32-S3, with capacitor LP-C2 selected and its sizing rule shown below" width="49%">
+  <img src="docs/screenshots/wiring-lm35-dark.png" alt="LM35 wiring in dark mode: 5 V rail, divider R1/R2, anti-alias capacitor Cf into ESP32-S3 GPIO1, with R1 selected and its divider formula shown below" width="49%">
+</p>
+
+**Sensors, filters and the Filter Lab**, in light and dark mode:
+
+<p>
+  <img src="docs/screenshots/sensors-light.png" alt="Sensors list in light mode with search, category filters and verification badges" width="24%">
+  <img src="docs/screenshots/filters-light.png" alt="AD8232 filters card: synthetic-signal notice, stage picker, SNR before and after, and noisy, clean and filtered traces" width="24%">
+  <img src="docs/screenshots/sensors-dark.png" alt="Sensors list in dark mode" width="24%">
+  <img src="docs/screenshots/filter-lab-dark.png" alt="Filter Lab in dark mode: combined chain and optimal sweep with output SNR and gain over the input" width="24%">
+</p>
+
+All signals in the app are synthetic and labelled as such. Screenshots are from the web build (`npm run mobile`, then `w`).
+
 ## Layout
 | Path | What |
 |---|---|
