@@ -1,0 +1,11 @@
+{
+  "name": "sensor-engine-workspace",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "test": "npm run test --workspace=@sensorkit/engine --workspace=@sensorkit/sensor-db --workspace=@sensorkit/designer",
+    "typecheck": "npm run typecheck --workspace=@sensorkit/engine --workspace=@sensorkit/sensor-db --workspace=@sensorkit/designer",
+    "mobile": "npm run start --workspace=mobile"
+  }
+}

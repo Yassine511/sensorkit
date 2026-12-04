@@ -1,0 +1,282 @@
+{
+  "id": "mpu-6050",
+  "name": "MPU-6050 6-axis gyroscope + accelerometer",
+  "manufacturer": "TDK InvenSense",
+  "category": "motion",
+  "measurand": "Angular rate and acceleration (3 + 3 axes)",
+  "level": "ic",
+  "output": {
+    "kind": "digital-i2c",
+    "addresses7bit": [
+      104,
+      105
+    ]
+  },
+  "verification": {
+    "status": "partial",
+    "checkedOn": "2026-12-04",
+    "notes": "Product Specification copy read is Rev. 3.1 (10/24/2011, watermarked ADVANCE INFORMATION); a later revision may exist. Register Map Rev. 4.0. Common GY-521 boards add a regulator and pull-ups: model the module separately."
+  },
+  "sources": {
+    "ps": {
+      "title": "MPU-6000 and MPU-6050 Product Specification",
+      "publisher": "InvenSense (TDK)",
+      "docNumber": "PS-MPU-6000A-00",
+      "revision": "3.1 (2011-10-24)",
+      "url": "https://invensense.tdk.com/products/motion-tracking/6-axis/mpu-6050/",
+      "readFrom": "https://cdn.sparkfun.com/datasheets/Components/General%20IC/PS-MPU-6000A.pdf",
+      "readOn": "2026-12-04",
+      "supersededCheck": "A later revision may exist (this copy is watermarked ADVANCE INFORMATION); check the current TDK document."
+    },
+    "rm": {
+      "title": "MPU-6000 and MPU-6050 Register Map and Descriptions",
+      "publisher": "InvenSense (TDK)",
+      "docNumber": "RM-MPU-6000A-00",
+      "revision": "4.0 (2012-03-09)",
+      "url": "https://invensense.tdk.com/products/motion-tracking/6-axis/mpu-6050/",
+      "readFrom": "https://cdn.sparkfun.com/datasheets/Sensors/Accelerometers/RM-MPU-6000A.pdf",
+      "readOn": "2026-12-04"
+    }
+  },
+  "specs": {
+    "supplyVoltage": {
+      "min": 2.375,
+      "max": 3.46,
+      "unit": "V",
+      "ref": {
+        "doc": "ps",
+        "page": 14,
+        "where": "§6.3 VDD Power Supply, Operating Voltages"
+      }
+    },
+    "logicVoltage": {
+      "min": 1.71,
+      "unit": "V",
+      "note": "Max = VDD (VLOGIC must be ≤ VDD at all times)",
+      "ref": {
+        "doc": "ps",
+        "page": 14,
+        "where": "§6.3 VLOGIC Reference Voltage"
+      }
+    },
+    "operatingCurrent": {
+      "typ": 0.0039,
+      "unit": "A",
+      "conditions": "Gyroscope + Accelerometer + DMP",
+      "ref": {
+        "doc": "ps",
+        "page": 14,
+        "where": "§6.3 Normal Operating Current"
+      }
+    },
+    "adcResolution": {
+      "typ": 16,
+      "unit": "bit",
+      "ref": {
+        "doc": "ps",
+        "page": 12,
+        "where": "§6.1 Gyroscope ADC Word Length"
+      }
+    },
+    "gyroSensitivityFs250": {
+      "typ": 131,
+      "unit": "LSB/(°/s)",
+      "conditions": "FS_SEL = 0 (±250 °/s)",
+      "ref": {
+        "doc": "ps",
+        "page": 12,
+        "where": "§6.1 Sensitivity Scale Factor"
+      }
+    },
+    "gyroRateNoiseDensity": {
+      "typ": 0.005,
+      "unit": "(°/s)/√Hz",
+      "conditions": "At 10 Hz, FS_SEL = 0",
+      "ref": {
+        "doc": "ps",
+        "page": 12,
+        "where": "§6.1 Gyroscope Noise Performance"
+      }
+    },
+    "accelSensitivityFs2g": {
+      "typ": 16384,
+      "unit": "LSB/g",
+      "conditions": "AFS_SEL = 0 (±2 g)",
+      "ref": {
+        "doc": "ps",
+        "page": 13,
+        "where": "§6.2 Sensitivity Scale Factor"
+      }
+    },
+    "accelNoiseDensity": {
+      "typ": 0.0004,
+      "unit": "g/√Hz",
+      "conditions": "@10 Hz, AFS_SEL = 0 & ODR = 1 kHz",
+      "ref": {
+        "doc": "ps",
+        "page": 13,
+        "where": "§6.2 Noise Performance, Power Spectral Density"
+      }
+    },
+    "accelLowPassRange": {
+      "min": 5,
+      "max": 260,
+      "unit": "Hz",
+      "note": "Programmable on-chip DLPF",
+      "ref": {
+        "doc": "ps",
+        "page": 13,
+        "where": "§6.2 Low Pass Filter Response"
+      }
+    },
+    "accelOutputDataRate": {
+      "min": 4,
+      "max": 1000,
+      "unit": "Hz",
+      "ref": {
+        "doc": "ps",
+        "page": 13,
+        "where": "§6.2 Output Data Rate"
+      }
+    },
+    "gyroOutputDataRate": {
+      "min": 4,
+      "max": 8000,
+      "unit": "Hz",
+      "ref": {
+        "doc": "ps",
+        "page": 12,
+        "where": "§6.1 Output Data Rate"
+      }
+    },
+    "i2cClock": {
+      "max": 400000.0,
+      "unit": "Hz",
+      "ref": {
+        "doc": "ps",
+        "page": 15,
+        "where": "§6.4 I2C Operating Frequency"
+      }
+    },
+    "operatingTemperature": {
+      "min": -40,
+      "max": 85,
+      "unit": "°C",
+      "ref": {
+        "doc": "ps",
+        "page": 14,
+        "where": "§6.3 Specified Temperature Range"
+      }
+    }
+  },
+  "referenceCircuits": [],
+  "notes": [
+    {
+      "text": "I²C address 1101000 (0x68) with AD0 = 0, 1101001 (0x69) with AD0 = 1.",
+      "ref": {
+        "doc": "ps",
+        "page": 15,
+        "where": "§6.4 I2C ADDRESS"
+      }
+    },
+    {
+      "text": "Digital input thresholds scale with VLOGIC: VIH = 0.7·VLOGIC, VIL = 0.3·VLOGIC.",
+      "ref": {
+        "doc": "ps",
+        "page": 15,
+        "where": "§6.4 Digital Inputs"
+      }
+    },
+    {
+      "text": "DLPF_CFG (register 0x1A) accel bandwidth/delay: 0→260 Hz/0 ms, 1→184/2.0, 2→94/3.0, 3→44/4.9, 4→21/8.5, 5→10/13.8, 6→5/19.0. Gyro: 256/0.98 (Fs 8 kHz), 188/1.9, 98/2.8, 42/4.8, 20/8.3, 10/13.4, 5/18.6 (Fs 1 kHz).",
+      "ref": {
+        "doc": "rm",
+        "page": 13,
+        "where": "§4.3 Register 26 – Configuration"
+      }
+    },
+    {
+      "text": "Sample Rate = Gyroscope Output Rate / (1 + SMPLRT_DIV), gyro output rate 8 kHz with DLPF disabled (DLPF_CFG = 0 or 7), 1 kHz otherwise.",
+      "ref": {
+        "doc": "rm",
+        "page": 12,
+        "where": "§4.2 Register 25 – Sample Rate Divider"
+      }
+    }
+  ],
+  "tables": {
+    "dlpf": {
+      "columns": [
+        "DLPF_CFG",
+        "accelBandwidthHz",
+        "accelDelayMs",
+        "gyroBandwidthHz",
+        "gyroDelayMs",
+        "gyroFsKHz"
+      ],
+      "rows": [
+        [
+          0,
+          260,
+          0,
+          256,
+          0.98,
+          8
+        ],
+        [
+          1,
+          184,
+          2.0,
+          188,
+          1.9,
+          1
+        ],
+        [
+          2,
+          94,
+          3.0,
+          98,
+          2.8,
+          1
+        ],
+        [
+          3,
+          44,
+          4.9,
+          42,
+          4.8,
+          1
+        ],
+        [
+          4,
+          21,
+          8.5,
+          20,
+          8.3,
+          1
+        ],
+        [
+          5,
+          10,
+          13.8,
+          10,
+          13.4,
+          1
+        ],
+        [
+          6,
+          5,
+          19.0,
+          5,
+          18.6,
+          1
+        ]
+      ],
+      "ref": {
+        "doc": "rm",
+        "page": 13,
+        "where": "§4.3 Register 26 – Configuration, DLPF_CFG table"
+      }
+    }
+  }
+}

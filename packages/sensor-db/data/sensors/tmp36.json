@@ -1,0 +1,54 @@
+{
+  "id": "tmp36",
+  "name": "TMP36 low-voltage temperature sensor",
+  "manufacturer": "Analog Devices",
+  "category": "temperature",
+  "measurand": "Temperature",
+  "level": "ic",
+  "output": { "kind": "analog-voltage", "ratiometric": false },
+  "verification": {
+    "status": "partial",
+    "checkedOn": "2026-12-04",
+    "notes": "Read from Rev. F (mirror copy). analog.com was unreachable, so the current revision has not been compared yet."
+  },
+  "sources": {
+    "ds": {
+      "title": "Low Voltage Temperature Sensors TMP35/TMP36/TMP37",
+      "publisher": "Analog Devices",
+      "revision": "F",
+      "url": "https://www.analog.com/media/en/technical-documentation/data-sheets/TMP35_36_37.pdf",
+      "readFrom": "https://cdn.sparkfun.com/datasheets/Sensors/Temp/TMP35_36_37.pdf",
+      "readOn": "2026-12-04",
+      "supersededCheck": "Compare against the current revision on analog.com when reachable."
+    }
+  },
+  "specs": {
+    "supplyVoltage": { "min": 2.7, "max": 5.5, "unit": "V", "ref": { "doc": "ds", "page": 3, "where": "Table 1, Power Supply, Supply Range" } },
+    "supplyVoltageAbsMax": { "max": 7, "unit": "V", "ref": { "doc": "ds", "page": 4, "where": "Table 2 Absolute Maximum Ratings" } },
+    "scaleFactor": { "typ": 0.010, "unit": "V/°C", "conditions": "−40°C ≤ TA ≤ +125°C", "ref": { "doc": "ds", "page": 3, "where": "Table 1, Scale Factor, TMP36" } },
+    "outputAt25C": { "typ": 0.750, "unit": "V", "conditions": "TA = 25°C", "ref": { "doc": "ds", "page": 3, "where": "Table 1, TMP36 Output Voltage" } },
+    "offsetVoltage": { "typ": 0.5, "unit": "V", "note": "Vout = 0.5 V + 10 mV/°C × T", "ref": { "doc": "ds", "page": 8, "where": "TMP3x Output Characteristics table" } },
+    "outputVoltageRange": { "min": 0.1, "max": 2.0, "unit": "V", "ref": { "doc": "ds", "page": 3, "where": "Table 1, Output Voltage Range" } },
+    "accuracyAt25C_FGrade": { "typ": 1, "max": 2, "unit": "°C", "conditions": "TA = 25°C", "note": "± value", "ref": { "doc": "ds", "page": 3, "where": "Table 1, Accuracy (F Grade)" } },
+    "accuracyAt25C_GGrade": { "typ": 1, "max": 3, "unit": "°C", "conditions": "TA = 25°C", "note": "± value", "ref": { "doc": "ds", "page": 3, "where": "Table 1, Accuracy (G Grade)" } },
+    "accuracyOverRange_GGrade": { "typ": 2, "max": 4, "unit": "°C", "conditions": "Over rated temperature", "note": "± value", "ref": { "doc": "ds", "page": 3, "where": "Table 1, Accuracy (G Grade)" } },
+    "supplyCurrent": { "max": 50e-6, "unit": "A", "conditions": "Unloaded", "ref": { "doc": "ds", "page": 3, "where": "Table 1, Supply Current ISY (ON)" } },
+    "outputLoadCurrent": { "min": 0, "max": 50e-6, "unit": "A", "ref": { "doc": "ds", "page": 3, "where": "Table 1, Output Load Current" } },
+    "capacitiveLoad": { "min": 1000e-12, "typ": 10000e-12, "unit": "F", "conditions": "No oscillations (guaranteed but not tested)", "ref": { "doc": "ds", "page": 3, "where": "Table 1, Capacitive Load Driving" } },
+    "turnOnTime": { "typ": 0.5e-3, "max": 1e-3, "unit": "s", "conditions": "Output within ±1°C, 100 kΩ‖100 pF load", "ref": { "doc": "ds", "page": 3, "where": "Table 1, Device Turn-On Time" } }
+  },
+  "referenceCircuits": [
+    {
+      "name": "Driving long cables or heavy capacitive loads",
+      "description": "Small series resistor at VOUT (forms a low-pass with cable capacitance) plus a supply bypass capacitor.",
+      "components": [
+        { "ref": "R series", "value": 750, "unit": "Ω" },
+        { "ref": "C bypass", "value": 0.1e-6, "unit": "F" }
+      ],
+      "ref": { "doc": "ds", "page": 17, "where": "Figure 35 Driving Long Cables or Heavy Capacitive Loads" }
+    }
+  ],
+  "notes": [
+    { "text": "Positive 0.5 V offset lets the TMP36 read below 0 °C on a single supply (0.1 V output = −40 °C)." }
+  ]
+}

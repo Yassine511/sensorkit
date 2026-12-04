@@ -1,0 +1,40 @@
+{
+  "id": "ntcle100e3-10k",
+  "name": "NTCLE100E3 10 kΩ NTC thermistor (NTCLE100E3103xB0A)",
+  "manufacturer": "Vishay BCcomponents",
+  "category": "temperature",
+  "measurand": "Temperature",
+  "level": "component",
+  "output": { "kind": "resistive" },
+  "verification": { "status": "verified", "checkedOn": "2026-12-04" },
+  "sources": {
+    "ds": {
+      "title": "NTCLE100E3 NTC Thermistors, Radial Leaded, Standard Precision",
+      "publisher": "Vishay",
+      "docNumber": "29049",
+      "revision": "07-May-2025",
+      "url": "https://www.vishay.com/docs/29049/ntcle100.pdf",
+      "readOn": "2026-12-04"
+    }
+  },
+  "specs": {
+    "r25": { "typ": 10000, "unit": "Ω", "note": "Tolerance options ±2 % (G), ±3 % (H), ±5 % (J)", "ref": { "doc": "ds", "page": 2, "where": "Electrical Data and Ordering Information, R25 = 10 000" } },
+    "b25_85": { "typ": 3977, "unit": "K", "note": "B25/85 tolerance ±0.75 %", "ref": { "doc": "ds", "page": 2, "where": "Electrical Data and Ordering Information, R25 = 10 000" } },
+    "operatingTemperature": { "min": -40, "max": 125, "unit": "°C", "conditions": "At zero power dissipation; continuously", "ref": { "doc": "ds", "page": 1, "where": "Quick Reference Data" } },
+    "dissipationFactor": { "typ": 7e-3, "unit": "W/K", "note": "For information only (8.5 mW/K applies to R25 ≤ 680 Ω)", "ref": { "doc": "ds", "page": 1, "where": "Quick Reference Data" } },
+    "thermalTimeConstant": { "typ": 15, "unit": "s", "note": "For information only", "ref": { "doc": "ds", "page": 1, "where": "Quick Reference Data" } },
+    "responseTimeInOil": { "typ": 1.2, "unit": "s", "ref": { "doc": "ds", "page": 1, "where": "Quick Reference Data" } },
+    "maxPowerAt55C": { "max": 0.5, "unit": "W", "ref": { "doc": "ds", "page": 1, "where": "Quick Reference Data" } },
+    "shA1": { "typ": 3.354016e-3, "unit": "1", "note": "Material A (Bn = 3977 K), table row 9", "ref": { "doc": "ds", "page": 4, "where": "Parameter for Determining Nominal Resistance Values" } },
+    "shB1": { "typ": 2.56985e-4, "unit": "K⁻¹", "ref": { "doc": "ds", "page": 4, "where": "Parameter for Determining Nominal Resistance Values, Mat A" } },
+    "shC1": { "typ": 2.620131e-6, "unit": "K⁻²", "ref": { "doc": "ds", "page": 4, "where": "Parameter for Determining Nominal Resistance Values, Mat A" } },
+    "shD1": { "typ": 6.383091e-8, "unit": "K⁻³", "ref": { "doc": "ds", "page": 4, "where": "Parameter for Determining Nominal Resistance Values, Mat A" } },
+    "resistanceAt0C": { "typ": 32550, "unit": "Ω", "note": "Worked example in the datasheet (R25 = 10 kΩ at 0 °C)", "ref": { "doc": "ds", "page": 4, "where": "Determination of the Resistance / Temperature Deviation, example" } }
+  },
+  "referenceCircuits": [],
+  "notes": [
+    { "text": "T(R) = (A1 + B1 ln(R/Rref) + C1 ln²(R/Rref) + D1 ln³(R/Rref))⁻¹, Rref = R25; error max 0.005 °C (25..125 °C), 0.015 °C (−40..25 °C).", "ref": { "doc": "ds", "page": 4, "where": "Formulae to Determine Nominal Resistance Values" } },
+    { "text": "Zero-power measurement means at most 1 % of max power; voltage on the NTC should always be below 50 VDC.", "ref": { "doc": "ds", "page": 2, "where": "Power Derating, Note" } },
+    { "text": "Datasheet units printed in the table header are reproduced as-is (B1 K⁻¹, C1 K⁻², D1 K⁻³)." }
+  ]
+}

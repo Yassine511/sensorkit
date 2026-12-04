@@ -1,0 +1,65 @@
+{
+  "id": "lm35",
+  "name": "LM35 precision centigrade temperature sensor",
+  "manufacturer": "Texas Instruments",
+  "category": "temperature",
+  "measurand": "Temperature",
+  "level": "ic",
+  "output": { "kind": "analog-voltage", "ratiometric": false },
+  "verification": {
+    "status": "verified",
+    "checkedOn": "2026-12-04",
+    "notes": "Values for the LM35 grade (not LM35A/C/D) unless stated. Read from the TI PDF, page images checked."
+  },
+  "sources": {
+    "ds": {
+      "title": "LM35 Precision Centigrade Temperature Sensors",
+      "publisher": "Texas Instruments",
+      "docNumber": "SNIS159H",
+      "revision": "H (August 1999, revised December 2017)",
+      "url": "https://www.ti.com/lit/ds/symlink/lm35.pdf",
+      "readOn": "2026-12-04"
+    }
+  },
+  "specs": {
+    "supplyVoltage": { "min": 4, "max": 30, "unit": "V", "ref": { "doc": "ds", "page": 4, "where": "§6.3 Recommended Operating Conditions" } },
+    "supplyVoltageAbsMax": { "min": -0.2, "max": 35, "unit": "V", "ref": { "doc": "ds", "page": 4, "where": "§6.1 Absolute Maximum Ratings" } },
+    "outputVoltageAbsMax": { "min": -1, "max": 6, "unit": "V", "ref": { "doc": "ds", "page": 4, "where": "§6.1 Absolute Maximum Ratings" } },
+    "operatingTemperature": { "min": -55, "max": 150, "unit": "°C", "conditions": "LM35, LM35A", "ref": { "doc": "ds", "page": 4, "where": "§6.3 Recommended Operating Conditions" } },
+    "scaleFactor": { "min": 0.0098, "typ": 0.010, "max": 0.0102, "unit": "V/°C", "conditions": "TMIN ≤ TA ≤ TMAX, −40°C ≤ TJ ≤ 125°C; VS = 5 V, ILOAD = 50 µA", "note": "Sensor gain (average slope), tested limits", "ref": { "doc": "ds", "page": 8, "where": "§6.7 Electrical Characteristics: LM35, LM35C, LM35D Limits" } },
+    "outputAt0C": { "typ": 0, "unit": "V", "note": "0 mV + 10.0 mV/°C", "ref": { "doc": "ds", "page": 1, "where": "Basic Centigrade Temperature Sensor figure" } },
+    "accuracyAt25C": { "typ": 0.4, "max": 1, "unit": "°C", "conditions": "TA = 25°C", "note": "± value; tested limit", "ref": { "doc": "ds", "page": 8, "where": "§6.7, Accuracy LM35/LM35C" } },
+    "accuracyAtTmax": { "typ": 0.8, "max": 1.5, "unit": "°C", "conditions": "TA = TMAX", "note": "± value; tested limit", "ref": { "doc": "ds", "page": 8, "where": "§6.7, Accuracy LM35/LM35C" } },
+    "nonlinearity": { "typ": 0.3, "max": 0.5, "unit": "°C", "note": "± value; design limit", "ref": { "doc": "ds", "page": 8, "where": "§6.7 Nonlinearity" } },
+    "quiescentCurrent": { "typ": 56e-6, "max": 80e-6, "unit": "A", "conditions": "VS = 5 V, 25°C", "ref": { "doc": "ds", "page": 8, "where": "§6.7 Quiescent current" } },
+    "outputImpedance": { "typ": 0.1, "unit": "Ω", "conditions": "1-mA load", "ref": { "doc": "ds", "page": 1, "where": "§1 Features" } },
+    "capacitiveLoadUnbuffered": { "max": 50e-12, "unit": "F", "note": "\"able to drive 50 pF without special precautions\"", "ref": { "doc": "ds", "page": 14, "where": "§8.1 Application Information, \"Capacitive Drive Capability\"" } },
+    "outputCurrentAbsMax": { "max": 10e-3, "unit": "A", "ref": { "doc": "ds", "page": 4, "where": "§6.1 Absolute Maximum Ratings" } }
+  },
+  "referenceCircuits": [
+    {
+      "name": "Basic centigrade sensor (2 °C to 150 °C)",
+      "description": "+VS 4 V to 20 V, output 0 mV + 10.0 mV/°C, no external parts.",
+      "components": [],
+      "ref": { "doc": "ds", "page": 1, "where": "Basic Centigrade Temperature Sensor figure" }
+    },
+    {
+      "name": "Full-range sensor (−55 °C to 150 °C)",
+      "description": "Pull-down R1 from VOUT to a negative supply −VS, R1 = −VS / 50 µA. VOUT = 1500 mV at 150 °C, 250 mV at 25 °C, −550 mV at −55 °C.",
+      "components": [],
+      "ref": { "doc": "ds", "page": 1, "where": "Full-Range Centigrade Temperature Sensor figure" }
+    },
+    {
+      "name": "R-C damper for heavy capacitive loads",
+      "description": "Series R-C from output to ground, e.g. 75 Ω in series with 0.2 or 1 µF, plus a bypass capacitor from VIN to ground.",
+      "components": [
+        { "ref": "R damper", "value": 75, "unit": "Ω" },
+        { "ref": "C damper", "value": 1e-6, "unit": "F" }
+      ],
+      "ref": { "doc": "ds", "page": 14, "where": "Capacitive Drive Capability, Figure 13 LM35 with R-C Damper" }
+    }
+  ],
+  "notes": [
+    { "text": "Output cannot go below ground on a single supply: the basic circuit only reads 2 °C upward.", "ref": { "doc": "ds", "page": 1, "where": "Basic Centigrade Temperature Sensor figure" } }
+  ]
+}

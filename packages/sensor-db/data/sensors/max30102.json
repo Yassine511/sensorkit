@@ -1,0 +1,17 @@
+{
+  "id": "max30102",
+  "name": "MAX30102 pulse oximetry and heart-rate module",
+  "manufacturer": "Analog Devices (Maxim Integrated)",
+  "category": "optical-bio",
+  "measurand": "PPG (photoplethysmography); wavelengths to confirm from datasheet",
+  "level": "ic",
+  "output": { "kind": "digital-i2c", "addresses7bit": [] },
+  "verification": {
+    "status": "pending",
+    "notes": "Datasheet not yet read: analog.com timed out on 2026-12-04. No specs or I2C address stored until the PDF is read. Why it is on the list (expected, to confirm from the datasheet): separate core and LED supplies and low-voltage I2C would make it the level-shifting demo; PPG is the optical counterpart to ECG."
+  },
+  "sources": {},
+  "specs": {},
+  "referenceCircuits": [],
+  "notes": [{ "text": "Canonical URL to read: https://www.analog.com/media/en/technical-documentation/data-sheets/max30102.pdf" }]
+}

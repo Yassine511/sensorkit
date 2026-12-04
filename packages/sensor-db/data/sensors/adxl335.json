@@ -1,0 +1,17 @@
+{
+  "id": "adxl335",
+  "name": "ADXL335 3-axis analog accelerometer",
+  "manufacturer": "Analog Devices",
+  "category": "motion",
+  "measurand": "Acceleration (3 axes)",
+  "level": "ic",
+  "output": { "kind": "analog-voltage", "ratiometric": true },
+  "verification": {
+    "status": "pending",
+    "notes": "Datasheet not yet read: analog.com timed out on 2026-12-04 and no mirror was reachable. No specs are stored until the PDF is read. Why it is on the list (expected, to confirm from the datasheet): an analog, supply-ratiometric output whose bandwidth is set by user capacitors, a good RC-filter demo. The ratiometric flag below is also unconfirmed."
+  },
+  "sources": {},
+  "specs": {},
+  "referenceCircuits": [],
+  "notes": [{ "text": "Canonical URL to read: https://www.analog.com/media/en/technical-documentation/data-sheets/ADXL335.pdf" }]
+}

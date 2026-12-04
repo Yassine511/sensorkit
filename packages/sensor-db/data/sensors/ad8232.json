@@ -1,0 +1,277 @@
+{
+  "id": "ad8232",
+  "name": "AD8232 single-lead heart-rate monitor front end",
+  "manufacturer": "Analog Devices",
+  "category": "biopotential",
+  "measurand": "ECG (single lead)",
+  "level": "ic",
+  "output": {
+    "kind": "analog-biopotential",
+    "referencedTo": "REFOUT (mid-supply reference buffer)"
+  },
+  "verification": {
+    "status": "partial",
+    "checkedOn": "2026-12-04",
+    "notes": "Read from Rev. A (mirror copy). Current analog.com revision not yet compared. Breakout boards (e.g. SparkFun AD8232) need their own schematic as a source."
+  },
+  "sources": {
+    "ds": {
+      "title": "AD8232 Single-Lead, Heart Rate Monitor Front End",
+      "publisher": "Analog Devices",
+      "revision": "A",
+      "url": "https://www.analog.com/media/en/technical-documentation/data-sheets/ad8232.pdf",
+      "readFrom": "https://cdn.sparkfun.com/datasheets/Sensors/Biometric/AD8232.pdf",
+      "readOn": "2026-12-04",
+      "supersededCheck": "Compare against the current revision on analog.com when reachable."
+    }
+  },
+  "specs": {
+    "supplyVoltage": {
+      "min": 2.0,
+      "max": 3.5,
+      "unit": "V",
+      "ref": {
+        "doc": "ds",
+        "page": 4,
+        "where": "Table 1, System Specifications, Supply Range"
+      }
+    },
+    "quiescentCurrent": {
+      "typ": 0.00017,
+      "max": 0.00023,
+      "unit": "A",
+      "conditions": "VS = 3 V, TA = 25°C",
+      "ref": {
+        "doc": "ds",
+        "page": 4,
+        "where": "Table 1, Quiescent Supply Current"
+      }
+    },
+    "inAmpGain": {
+      "typ": 100,
+      "unit": "V/V",
+      "ref": {
+        "doc": "ds",
+        "page": 3,
+        "where": "Table 1, Instrumentation Amplifier, Gain"
+      }
+    },
+    "inAmpCmrr": {
+      "min": 80,
+      "typ": 86,
+      "unit": "dB",
+      "conditions": "VCM = 0.35 V to 2.85 V, VDIFF = 0 V, DC to 60 Hz",
+      "ref": {
+        "doc": "ds",
+        "page": 3,
+        "where": "Table 1, Common-Mode Rejection Ratio"
+      }
+    },
+    "inAmpBandwidth": {
+      "typ": 2000,
+      "unit": "Hz",
+      "ref": {
+        "doc": "ds",
+        "page": 3,
+        "where": "Table 1, Bandwidth"
+      }
+    },
+    "dcDifferentialInputRange": {
+      "min": -0.3,
+      "max": 0.3,
+      "unit": "V",
+      "note": "Electrode offset that the DC-blocking loop can reject",
+      "ref": {
+        "doc": "ds",
+        "page": 3,
+        "where": "Table 1, DC Differential Input Range"
+      }
+    },
+    "inputImpedanceDifferential": {
+      "typ": 10000000000.0,
+      "unit": "Ω",
+      "note": "10 GΩ ‖ 7.5 pF",
+      "ref": {
+        "doc": "ds",
+        "page": 3,
+        "where": "Table 1, Input Impedance, Differential"
+      }
+    },
+    "inputNoiseDensity": {
+      "typ": 1e-07,
+      "unit": "V/√Hz",
+      "conditions": "f = 1 kHz, RTI",
+      "ref": {
+        "doc": "ds",
+        "page": 3,
+        "where": "Table 1, Spectral Noise Density"
+      }
+    },
+    "inputNoisePeakToPeak": {
+      "typ": 1.4e-05,
+      "unit": "V",
+      "conditions": "f = 0.5 Hz to 40 Hz, RTI",
+      "ref": {
+        "doc": "ds",
+        "page": 3,
+        "where": "Table 1, Peak-to-Peak Voltage Noise"
+      }
+    },
+    "outputSwing": {
+      "min": 0.1,
+      "unit": "V",
+      "note": "0.1 V to +VS − 0.1 V, RL = 50 kΩ",
+      "ref": {
+        "doc": "ds",
+        "page": 3,
+        "where": "Table 1, Output Swing"
+      }
+    },
+    "specifiedTemperature": {
+      "min": 0,
+      "max": 70,
+      "unit": "°C",
+      "ref": {
+        "doc": "ds",
+        "page": 4,
+        "where": "Table 1, Specified Temperature Range"
+      }
+    }
+  },
+  "referenceCircuits": [
+    {
+      "name": "Cardiac monitor (ECG waveform)",
+      "description": "0.5 Hz two-pole high-pass (Figure 56 topology around HPDRIVE/HPSENSE/IAOUT/SW) followed by a two-pole 40 Hz Sallen-Key low-pass on the uncommitted op amp (Figure 60 topology), op amp stage gain 11, total system gain 1100. Right-leg drive on the third electrode. Component roles read from the Figure 66 schematic.",
+      "components": [
+        {
+          "ref": "HP C1 (HPDRIVE to HPSENSE)",
+          "value": 3.3e-07,
+          "unit": "F"
+        },
+        {
+          "ref": "HP R1 (HPSENSE to IAOUT)",
+          "value": 10000000.0,
+          "unit": "Ω"
+        },
+        {
+          "ref": "HP R2",
+          "value": 10000000.0,
+          "unit": "Ω"
+        },
+        {
+          "ref": "HP C2 (to REFOUT)",
+          "value": 3.3e-07,
+          "unit": "F"
+        },
+        {
+          "ref": "HP RCOMP",
+          "value": 1400000.0,
+          "unit": "Ω"
+        },
+        {
+          "ref": "LP R1",
+          "value": 1000000.0,
+          "unit": "Ω"
+        },
+        {
+          "ref": "LP R2",
+          "value": 1000000.0,
+          "unit": "Ω"
+        },
+        {
+          "ref": "LP C1 (feedback, to OUT)",
+          "value": 1.5e-09,
+          "unit": "F"
+        },
+        {
+          "ref": "LP C2 (OPAMP+ to REFOUT)",
+          "value": 1e-08,
+          "unit": "F"
+        },
+        {
+          "ref": "LP R3 (OUT to OPAMP−)",
+          "value": 1000000.0,
+          "unit": "Ω"
+        },
+        {
+          "ref": "LP R4 (OPAMP− to REFOUT)",
+          "value": 100000.0,
+          "unit": "Ω"
+        }
+      ],
+      "ref": {
+        "doc": "ds",
+        "page": 25,
+        "where": "Cardiac Monitor Configuration, Figure 66 and Figure 67"
+      }
+    },
+    {
+      "name": "Heart-rate measurement at the hands",
+      "description": "Two-pole high-pass at 7 Hz, two-pole low-pass at 24 Hz; low-pass stage gain 11 for a total gain close to 1100. Narrow band: heart rate only, distorts ECG morphology.",
+      "components": [],
+      "ref": {
+        "doc": "ds",
+        "page": 24,
+        "where": "Circuit for Heart Rate Measurement at Hands, Figure 64"
+      }
+    }
+  ],
+  "notes": [
+    {
+      "text": "DC-blocking (in-amp integrator) high-pass: f−3dB = 100 / (2π R C); the factor 100 is the in-amp gain.",
+      "ref": {
+        "doc": "ds",
+        "page": 21,
+        "where": "Eliminating Electrode Offsets"
+      }
+    },
+    {
+      "text": "During fast restore S1 adds 10 kΩ: f−3dB = 100 (R + 10⁴) / (2π R C (10⁴)), ≈ 1/(200π C) for R > 100 kΩ.",
+      "ref": {
+        "doc": "ds",
+        "page": 21,
+        "where": "Equation 1"
+      }
+    },
+    {
+      "text": "Sallen-Key low-pass with R1 = R2 = R, C1 = C2 = C: fC = 1/(2πRC), Q = 1/(3 − Gain); valid only if the previous stage's output impedance is much lower than the filter input impedance.",
+      "ref": {
+        "doc": "ds",
+        "page": 23,
+        "where": "Low-Pass Filtering and Gain"
+      }
+    },
+    {
+      "text": "Use REFOUT as the virtual ground for any point needing a signal reference.",
+      "ref": {
+        "doc": "ds",
+        "page": 6,
+        "where": "Pin Function Descriptions, REFOUT"
+      }
+    },
+    {
+      "text": "Not a medical device: the datasheet states the shown circuits are not complete system designs for regulatory compliance.",
+      "ref": {
+        "doc": "ds",
+        "page": 25,
+        "where": "Portable Cardiac Monitor"
+      }
+    },
+    {
+      "text": "Alternative two-pole high-pass (Figure 56): R1 = R2 ≥ 100 kΩ, C1 = C2, RCOMP = 0.14 × R1 for a maximally flat pass band; fC = 10 / (2π √(R1 C1 R2 C2)).",
+      "ref": {
+        "doc": "ds",
+        "page": 22,
+        "where": "Additional High-Pass Filtering Options, Figure 56"
+      }
+    },
+    {
+      "text": "Two-pole Sallen-Key low-pass (Figure 60): fC = 1/(2π √(R1 C1 R2 C2)), Gain = 1 + R3/R4, Q = √(R1 C1 R2 C2) / (R1 C2 + R2 C2 + R1 C1 (1 − Gain)). For gains ≥ 3 make C2 at least four times C1.",
+      "ref": {
+        "doc": "ds",
+        "page": 23,
+        "where": "Low-Pass Filtering and Gain, Figure 60"
+      }
+    }
+  ]
+}

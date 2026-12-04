@@ -1,0 +1,45 @@
+{
+  "id": "fsr-402",
+  "name": "FSR 402 force sensing resistor (13 mm round)",
+  "manufacturer": "Interlink Electronics",
+  "category": "force",
+  "measurand": "Force",
+  "level": "component",
+  "output": { "kind": "resistive" },
+  "verification": {
+    "status": "verified",
+    "checkedOn": "2026-12-04",
+    "notes": "Force–resistance relation is given only as a reference graph; the engine must ask the user for a calibrated R range."
+  },
+  "sources": {
+    "ds": {
+      "title": "FSR 400 Series Data Sheet",
+      "publisher": "Interlink Electronics",
+      "docNumber": "PDS-10004-C",
+      "revision": "C",
+      "url": "https://www.interlinkelectronics.com/downloads/datasheets/fsr-400-series-datasheet.pdf",
+      "readOn": "2026-12-04"
+    }
+  },
+  "specs": {
+    "actuationForce": { "min": 0.2, "unit": "N", "note": "Typical value; depends on actuation interface, mechanics and electronics", "ref": { "doc": "ds", "page": 2, "where": "Device Characteristics, Actuation Force" } },
+    "forceSensitivityRange": { "min": 0.2, "max": 20, "unit": "N", "note": "Typical", "ref": { "doc": "ds", "page": 2, "where": "Device Characteristics, Force Sensitivity Range" } },
+    "nonActuatedResistance": { "min": 10e6, "unit": "Ω", "ref": { "doc": "ds", "page": 2, "where": "Device Characteristics, Non-Actuated Resistance" } },
+    "repeatabilitySinglePart": { "max": 2, "unit": "%", "note": "± value", "ref": { "doc": "ds", "page": 2, "where": "Device Characteristics, Force Repeatability Single Part" } },
+    "repeatabilityPartToPart": { "max": 6, "unit": "%", "note": "± value, single batch", "ref": { "doc": "ds", "page": 2, "where": "Device Characteristics, Force Repeatability Part to Part" } },
+    "hysteresis": { "typ": 10, "unit": "%", "note": "+10 % average (RF+ − RF−)/RF+", "ref": { "doc": "ds", "page": 2, "where": "Device Characteristics, Hysteresis" } },
+    "riseTime": { "max": 3e-6, "unit": "s", "ref": { "doc": "ds", "page": 2, "where": "Device Characteristics, Device Rise Time" } }
+  },
+  "referenceCircuits": [
+    {
+      "name": "Voltage divider + buffer",
+      "description": "FSR from V+ to the output node, measuring resistor RM to ground, optional op-amp follower. VOUT = RM·V+ / (RM + RFSR); output rises with force. Datasheet curves use V+ = 5 V with RM = 3k, 10k, 30k, 47k, 100k.",
+      "components": [],
+      "ref": { "doc": "ds", "page": 3, "where": "Application Information, equation and divider figure" }
+    }
+  ],
+  "notes": [
+    { "text": "Specifications derived from measurements at 1000 g, given as (one standard deviation / mean) unless noted.", "ref": { "doc": "ds", "page": 2, "where": "Footnote" } },
+    { "text": "Force vs. resistance graph is reference-only (roughly 100 kΩ near 20 g down to ~1–2 kΩ near 1 kg, read from a log-log plot). Do not use for calibration.", "ref": { "doc": "ds", "page": 3, "where": "Force vs. resistance graph" } }
+  ]
+}

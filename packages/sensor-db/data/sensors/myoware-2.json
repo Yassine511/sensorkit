@@ -1,0 +1,40 @@
+{
+  "id": "myoware-2",
+  "name": "MyoWare 2.0 muscle sensor (sEMG)",
+  "manufacturer": "Advancer Technologies",
+  "category": "biopotential",
+  "measurand": "Surface EMG",
+  "level": "module",
+  "output": { "kind": "analog-biopotential", "referencedTo": "RAW centred at +Vs/2; RECT and ENV range 0 to Vin" },
+  "verification": {
+    "status": "partial",
+    "checkedOn": "2026-12-04",
+    "notes": "Advanced Guide v12 (2022). Input impedance is printed without a unit (\"800\") so it is not stored. Supply current not stated in the guide."
+  },
+  "sources": {
+    "guide": {
+      "title": "MyoWare 2.0 Muscle Sensor Advanced Guide",
+      "publisher": "Advancer Technologies",
+      "docNumber": "MYO004_AdvancedGuide_v12",
+      "revision": "v12 (2022-03)",
+      "url": "https://myoware.com/wp-content/uploads/2022/03/MyoWare_v2_AdvancedGuide-Updated.pdf",
+      "readOn": "2026-12-04"
+    }
+  },
+  "specs": {
+    "supplyVoltage": { "min": 2.27, "max": 5.47, "unit": "V", "note": "Typical +3.3 V or +5 V", "ref": { "doc": "guide", "page": 1, "where": "Technical Specifications" } },
+    "inputBiasCurrent": { "typ": 250e-12, "max": 1e-9, "unit": "A", "ref": { "doc": "guide", "page": 1, "where": "Technical Specifications" } },
+    "cmrr": { "typ": 140, "unit": "dB", "ref": { "doc": "guide", "page": 1, "where": "Technical Specifications" } },
+    "gainRaw": { "typ": 200, "unit": "V/V", "ref": { "doc": "guide", "page": 1, "where": "Technical Specifications, Ideal Gain Equation" } },
+    "highPassCorner": { "typ": 20.8, "unit": "Hz", "note": "Active 1st order, −20 dB/decade", "ref": { "doc": "guide", "page": 1, "where": "Technical Specifications, Filters" } },
+    "lowPassCorner": { "typ": 498.4, "unit": "Hz", "note": "Active 1st order, −20 dB/decade", "ref": { "doc": "guide", "page": 1, "where": "Technical Specifications, Filters" } },
+    "envelopeCorner": { "typ": 3.6, "unit": "Hz", "note": "Linear envelope detection, passive 1st order", "ref": { "doc": "guide", "page": 1, "where": "Technical Specifications, Filters" } }
+  },
+  "referenceCircuits": [],
+  "notes": [
+    { "text": "Signal chain: instrumentation amp (G = 200) → band-pass 20–498 Hz (RAW) → full-wave rectifier (RECT) → envelope detector → adjustable gain 1×–100× (ENV).", "ref": { "doc": "guide", "page": 1, "where": "Circuit Workflow" } },
+    { "text": "ENV gain: G = 200 · R / 1 kΩ, R = gain potentiometer resistance in kΩ. RAW and RECT gains are not adjustable.", "ref": { "doc": "guide", "page": 1, "where": "Technical Specifications, Ideal Gain Equation" } },
+    { "text": "MID electrode at the middle of the muscle body, END electrode 1–3 cm away toward the end of the muscle; REF on a bony or non-adjacent area.", "ref": { "doc": "guide", "page": 1, "where": "Why three electrodes / electrode placement" } },
+    { "text": "The PDF is a single long poster; page numbers refer to the PDF page, not printed sections." }
+  ]
+}

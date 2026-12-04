@@ -1,0 +1,421 @@
+{
+  "id": "esp32-s3",
+  "name": "ESP32-S3",
+  "manufacturer": "Espressif Systems",
+  "verification": {
+    "status": "verified",
+    "checkedOn": "2026-12-04",
+    "notes": "Chip datasheet v2.2. Module/devkit boards (regulators, USB 5 V rail) need their own sources."
+  },
+  "sources": {
+    "ds": {
+      "title": "ESP32-S3 Series Datasheet",
+      "publisher": "Espressif Systems",
+      "revision": "v2.2",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf",
+      "readOn": "2026-12-04"
+    }
+  },
+  "specs": {
+    "supplyVoltage": {
+      "min": 3.0,
+      "typ": 3.3,
+      "max": 3.6,
+      "unit": "V",
+      "conditions": "VDDA, VDD3P3, VDD3P3_RTC, VDD3P3_CPU",
+      "ref": {
+        "doc": "ds",
+        "page": 64,
+        "where": "Table 5-2 Recommended Operating Conditions"
+      }
+    },
+    "pinVoltageAbsMax": {
+      "min": -0.3,
+      "max": 3.6,
+      "unit": "V",
+      "note": "Input power pins, allowed input voltage. Minus sign is not rendered in the PDF's text layer; read as negative from context. Used as the safe ceiling for any pin.",
+      "ref": {
+        "doc": "ds",
+        "page": 64,
+        "where": "Table 5-1 Absolute Maximum Ratings"
+      }
+    },
+    "vihFraction": {
+      "min": 0.75,
+      "unit": "×VDD",
+      "note": "VIH max = VDD + 0.3 V",
+      "conditions": "3.3 V, 25 °C",
+      "ref": {
+        "doc": "ds",
+        "page": 65,
+        "where": "Table 5-4 DC Characteristics"
+      }
+    },
+    "vilFraction": {
+      "max": 0.25,
+      "unit": "×VDD",
+      "conditions": "3.3 V, 25 °C",
+      "ref": {
+        "doc": "ds",
+        "page": 65,
+        "where": "Table 5-4 DC Characteristics"
+      }
+    },
+    "vohFraction": {
+      "min": 0.8,
+      "unit": "×VDD",
+      "conditions": "High-impedance load",
+      "ref": {
+        "doc": "ds",
+        "page": 65,
+        "where": "Table 5-4 DC Characteristics"
+      }
+    },
+    "volFraction": {
+      "max": 0.1,
+      "unit": "×VDD",
+      "conditions": "High-impedance load",
+      "ref": {
+        "doc": "ds",
+        "page": 65,
+        "where": "Table 5-4 DC Characteristics"
+      }
+    },
+    "pinCapacitance": {
+      "typ": 2e-12,
+      "unit": "F",
+      "ref": {
+        "doc": "ds",
+        "page": 65,
+        "where": "Table 5-4 DC Characteristics, CIN"
+      }
+    },
+    "inputLeakage": {
+      "max": 5e-08,
+      "unit": "A",
+      "note": "IIH / IIL",
+      "ref": {
+        "doc": "ds",
+        "page": 65,
+        "where": "Table 5-4 DC Characteristics"
+      }
+    },
+    "weakPullUp": {
+      "typ": 45000.0,
+      "unit": "Ω",
+      "ref": {
+        "doc": "ds",
+        "page": 65,
+        "where": "Table 5-4 DC Characteristics, RPU"
+      }
+    },
+    "adcBits": {
+      "typ": 12,
+      "unit": "bit",
+      "note": "Two 12-bit SAR ADCs, 20 channels",
+      "ref": {
+        "doc": "ds",
+        "page": 59,
+        "where": "§4.2.2.1 SAR ADC"
+      }
+    },
+    "adcSampleRate": {
+      "max": 100000.0,
+      "unit": "Hz",
+      "ref": {
+        "doc": "ds",
+        "page": 66,
+        "where": "Table 5-5 ADC Characteristics"
+      }
+    },
+    "adcDnl": {
+      "max": 4,
+      "unit": "LSB",
+      "note": "± value. Minus sign is not rendered in the PDF's text layer; read as negative from context.",
+      "ref": {
+        "doc": "ds",
+        "page": 66,
+        "where": "Table 5-5 ADC Characteristics"
+      }
+    },
+    "adcInl": {
+      "max": 8,
+      "unit": "LSB",
+      "note": "± value. Minus sign is not rendered in the PDF's text layer; read as negative from context.",
+      "ref": {
+        "doc": "ds",
+        "page": 66,
+        "where": "Table 5-5 ADC Characteristics"
+      }
+    },
+    "adcTestCapacitor": {
+      "typ": 1e-07,
+      "unit": "F",
+      "note": "ADC characteristics are measured with an external 100 nF capacitor on the ADC input, DC input, 25 °C, Wi-Fi off",
+      "ref": {
+        "doc": "ds",
+        "page": 66,
+        "where": "§5.5 ADC Characteristics"
+      }
+    }
+  },
+  "adcRanges": [
+    {
+      "setting": "ATTEN0",
+      "vMin": 0,
+      "vMax": 0.85,
+      "totalError": 0.005,
+      "ref": {
+        "doc": "ds",
+        "page": 66,
+        "where": "Table 5-6 ADC Calibration Results"
+      }
+    },
+    {
+      "setting": "ATTEN1",
+      "vMin": 0,
+      "vMax": 1.1,
+      "totalError": 0.006,
+      "ref": {
+        "doc": "ds",
+        "page": 66,
+        "where": "Table 5-6 ADC Calibration Results"
+      }
+    },
+    {
+      "setting": "ATTEN2",
+      "vMin": 0,
+      "vMax": 1.6,
+      "totalError": 0.01,
+      "ref": {
+        "doc": "ds",
+        "page": 66,
+        "where": "Table 5-6 ADC Calibration Results"
+      }
+    },
+    {
+      "setting": "ATTEN3",
+      "vMin": 0,
+      "vMax": 2.9,
+      "totalError": 0.05,
+      "ref": {
+        "doc": "ds",
+        "page": 66,
+        "where": "Table 5-6 ADC Calibration Results"
+      }
+    }
+  ],
+  "adcPins": [
+    {
+      "gpio": 1,
+      "channel": "ADC1_CH0",
+      "ref": {
+        "doc": "ds",
+        "page": 24,
+        "where": "Table 2-8 Analog Functions"
+      }
+    },
+    {
+      "gpio": 2,
+      "channel": "ADC1_CH1",
+      "ref": {
+        "doc": "ds",
+        "page": 24,
+        "where": "Table 2-8 Analog Functions"
+      }
+    },
+    {
+      "gpio": 3,
+      "channel": "ADC1_CH2",
+      "ref": {
+        "doc": "ds",
+        "page": 24,
+        "where": "Table 2-8 Analog Functions"
+      }
+    },
+    {
+      "gpio": 4,
+      "channel": "ADC1_CH3",
+      "ref": {
+        "doc": "ds",
+        "page": 24,
+        "where": "Table 2-8 Analog Functions"
+      }
+    },
+    {
+      "gpio": 5,
+      "channel": "ADC1_CH4",
+      "ref": {
+        "doc": "ds",
+        "page": 24,
+        "where": "Table 2-8 Analog Functions"
+      }
+    },
+    {
+      "gpio": 6,
+      "channel": "ADC1_CH5",
+      "ref": {
+        "doc": "ds",
+        "page": 24,
+        "where": "Table 2-8 Analog Functions"
+      }
+    },
+    {
+      "gpio": 7,
+      "channel": "ADC1_CH6",
+      "ref": {
+        "doc": "ds",
+        "page": 24,
+        "where": "Table 2-8 Analog Functions"
+      }
+    },
+    {
+      "gpio": 8,
+      "channel": "ADC1_CH7",
+      "ref": {
+        "doc": "ds",
+        "page": 24,
+        "where": "Table 2-8 Analog Functions"
+      }
+    },
+    {
+      "gpio": 9,
+      "channel": "ADC1_CH8",
+      "ref": {
+        "doc": "ds",
+        "page": 24,
+        "where": "Table 2-8 Analog Functions"
+      }
+    },
+    {
+      "gpio": 10,
+      "channel": "ADC1_CH9",
+      "ref": {
+        "doc": "ds",
+        "page": 24,
+        "where": "Table 2-8 Analog Functions"
+      }
+    },
+    {
+      "gpio": 11,
+      "channel": "ADC2_CH0",
+      "restriction": "Cannot be used while Wi-Fi is active",
+      "ref": {
+        "doc": "ds",
+        "page": 24,
+        "where": "Table 2-8 Analog Functions"
+      }
+    },
+    {
+      "gpio": 12,
+      "channel": "ADC2_CH1",
+      "restriction": "Cannot be used while Wi-Fi is active",
+      "ref": {
+        "doc": "ds",
+        "page": 24,
+        "where": "Table 2-8 Analog Functions"
+      }
+    },
+    {
+      "gpio": 13,
+      "channel": "ADC2_CH2",
+      "restriction": "Cannot be used while Wi-Fi is active",
+      "ref": {
+        "doc": "ds",
+        "page": 24,
+        "where": "Table 2-8 Analog Functions"
+      }
+    },
+    {
+      "gpio": 14,
+      "channel": "ADC2_CH3",
+      "restriction": "Cannot be used while Wi-Fi is active",
+      "ref": {
+        "doc": "ds",
+        "page": 24,
+        "where": "Table 2-8 Analog Functions"
+      }
+    },
+    {
+      "gpio": 15,
+      "channel": "ADC2_CH4",
+      "restriction": "Cannot be used while Wi-Fi is active",
+      "ref": {
+        "doc": "ds",
+        "page": 24,
+        "where": "Table 2-8 Analog Functions"
+      }
+    },
+    {
+      "gpio": 16,
+      "channel": "ADC2_CH5",
+      "restriction": "Cannot be used while Wi-Fi is active",
+      "ref": {
+        "doc": "ds",
+        "page": 24,
+        "where": "Table 2-8 Analog Functions"
+      }
+    },
+    {
+      "gpio": 17,
+      "channel": "ADC2_CH6",
+      "restriction": "Cannot be used while Wi-Fi is active",
+      "ref": {
+        "doc": "ds",
+        "page": 24,
+        "where": "Table 2-8 Analog Functions"
+      }
+    },
+    {
+      "gpio": 18,
+      "channel": "ADC2_CH7",
+      "restriction": "Cannot be used while Wi-Fi is active",
+      "ref": {
+        "doc": "ds",
+        "page": 24,
+        "where": "Table 2-8 Analog Functions"
+      }
+    },
+    {
+      "gpio": 19,
+      "channel": "ADC2_CH8",
+      "restriction": "Cannot be used while Wi-Fi is active",
+      "ref": {
+        "doc": "ds",
+        "page": 24,
+        "where": "Table 2-8 Analog Functions"
+      }
+    },
+    {
+      "gpio": 20,
+      "channel": "ADC2_CH9",
+      "restriction": "Cannot be used while Wi-Fi is active",
+      "ref": {
+        "doc": "ds",
+        "page": 24,
+        "where": "Table 2-8 Analog Functions"
+      }
+    }
+  ],
+  "notes": [
+    {
+      "text": "ADC2 analog functions cannot be used with Wi-Fi simultaneously: prefer ADC1 (GPIO1–GPIO10).",
+      "ref": {
+        "doc": "ds",
+        "page": 59,
+        "where": "§4.2.2.1 SAR ADC, Note"
+      }
+    },
+    {
+      "text": "The datasheet does not specify the ADC sampling capacitance or a maximum source impedance; the design engine therefore always adds a capacitor at the ADC pin, matching Espressif's 100 nF test condition."
+    },
+    {
+      "text": "Total error values are ± after hardware + software calibration. Minus sign is not rendered in the PDF's text layer; read as negative from context.",
+      "ref": {
+        "doc": "ds",
+        "page": 66,
+        "where": "Table 5-6 ADC Calibration Results"
+      }
+    }
+  ]
+}
