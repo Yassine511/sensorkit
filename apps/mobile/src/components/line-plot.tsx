@@ -9,7 +9,7 @@
  */
 import { formatEng } from '@sensorkit/engine';
 import { useMemo, useState } from 'react';
-import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
+import { PanResponder, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
 
 import { ThemedText } from '@/components/themed-text';
@@ -172,7 +172,17 @@ export function LinePlot({ series, height = 180, maxPoints = 600, logX = false, 
     };
   }, [hoverX, width, plotW, geo, primary, series, logX]);
 
-  const onTouch = (e: GestureResponderEvent) => setHoverX(e.nativeEvent.locationX);
+  // Only a sideways drag shows the crosshair; vertical drags scroll the page.
+  const [pan] = useState(() =>
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      onPanResponderGrant: (e) => setHoverX(e.nativeEvent.locationX),
+      onPanResponderMove: (e) => setHoverX(e.nativeEvent.locationX),
+      onPanResponderRelease: () => setHoverX(null),
+      onPanResponderTerminate: () => setHoverX(null),
+      onPanResponderTerminationRequest: () => true,
+    }),
+  );
   const label =
     accessibilityLabel ??
     `Chart of ${series.map((s) => s.name).join(', ')}. Y from ${fmtValue(geo.yt.lo)} to ${fmtValue(geo.yt.hi)}${yLabel ? ' ' + yLabel : ''}.`;
@@ -184,12 +194,7 @@ export function LinePlot({ series, height = 180, maxPoints = 600, logX = false, 
       accessible
       accessibilityRole="image"
       accessibilityLabel={label}
-      onStartShouldSetResponder={() => true}
-      onResponderGrant={onTouch}
-      onResponderMove={onTouch}
-      onResponderRelease={() => setHoverX(null)}
-      onResponderTerminate={() => setHoverX(null)}
-      onResponderTerminationRequest={() => true}
+      {...pan.panHandlers}
       {...({
         onPointerMove: (e: { nativeEvent: { offsetX?: number; locationX?: number; pointerType?: string } }) => {
           if (e.nativeEvent.pointerType === 'mouse') setHoverX(e.nativeEvent.offsetX ?? e.nativeEvent.locationX ?? null);

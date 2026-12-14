@@ -2,6 +2,10 @@
   "id": "esp32-s3",
   "name": "ESP32-S3",
   "manufacturer": "Espressif Systems",
+  "family": {
+    "adcSettingName": "attenuation",
+    "supplyNote": "Devkit boards bring USB 5 V and a 3.3 V regulator."
+  },
   "verification": {
     "status": "verified",
     "checkedOn": "2026-12-04",
@@ -169,7 +173,8 @@
         "doc": "ds",
         "page": 66,
         "where": "Table 5-6 ADC Calibration Results"
-      }
+      },
+      "ratiometric": false
     },
     {
       "setting": "ATTEN1",
@@ -180,7 +185,8 @@
         "doc": "ds",
         "page": 66,
         "where": "Table 5-6 ADC Calibration Results"
-      }
+      },
+      "ratiometric": false
     },
     {
       "setting": "ATTEN2",
@@ -191,7 +197,8 @@
         "doc": "ds",
         "page": 66,
         "where": "Table 5-6 ADC Calibration Results"
-      }
+      },
+      "ratiometric": false
     },
     {
       "setting": "ATTEN3",
@@ -202,12 +209,13 @@
         "doc": "ds",
         "page": 66,
         "where": "Table 5-6 ADC Calibration Results"
-      }
+      },
+      "ratiometric": false
     }
   ],
   "adcPins": [
     {
-      "gpio": 1,
+      "pin": "GPIO1",
       "channel": "ADC1_CH0",
       "ref": {
         "doc": "ds",
@@ -216,7 +224,7 @@
       }
     },
     {
-      "gpio": 2,
+      "pin": "GPIO2",
       "channel": "ADC1_CH1",
       "ref": {
         "doc": "ds",
@@ -225,7 +233,7 @@
       }
     },
     {
-      "gpio": 3,
+      "pin": "GPIO3",
       "channel": "ADC1_CH2",
       "ref": {
         "doc": "ds",
@@ -234,7 +242,7 @@
       }
     },
     {
-      "gpio": 4,
+      "pin": "GPIO4",
       "channel": "ADC1_CH3",
       "ref": {
         "doc": "ds",
@@ -243,7 +251,7 @@
       }
     },
     {
-      "gpio": 5,
+      "pin": "GPIO5",
       "channel": "ADC1_CH4",
       "ref": {
         "doc": "ds",
@@ -252,7 +260,7 @@
       }
     },
     {
-      "gpio": 6,
+      "pin": "GPIO6",
       "channel": "ADC1_CH5",
       "ref": {
         "doc": "ds",
@@ -261,7 +269,7 @@
       }
     },
     {
-      "gpio": 7,
+      "pin": "GPIO7",
       "channel": "ADC1_CH6",
       "ref": {
         "doc": "ds",
@@ -270,7 +278,7 @@
       }
     },
     {
-      "gpio": 8,
+      "pin": "GPIO8",
       "channel": "ADC1_CH7",
       "ref": {
         "doc": "ds",
@@ -279,7 +287,7 @@
       }
     },
     {
-      "gpio": 9,
+      "pin": "GPIO9",
       "channel": "ADC1_CH8",
       "ref": {
         "doc": "ds",
@@ -288,7 +296,7 @@
       }
     },
     {
-      "gpio": 10,
+      "pin": "GPIO10",
       "channel": "ADC1_CH9",
       "ref": {
         "doc": "ds",
@@ -297,7 +305,7 @@
       }
     },
     {
-      "gpio": 11,
+      "pin": "GPIO11",
       "channel": "ADC2_CH0",
       "restriction": "Cannot be used while Wi-Fi is active",
       "ref": {
@@ -307,7 +315,7 @@
       }
     },
     {
-      "gpio": 12,
+      "pin": "GPIO12",
       "channel": "ADC2_CH1",
       "restriction": "Cannot be used while Wi-Fi is active",
       "ref": {
@@ -317,7 +325,7 @@
       }
     },
     {
-      "gpio": 13,
+      "pin": "GPIO13",
       "channel": "ADC2_CH2",
       "restriction": "Cannot be used while Wi-Fi is active",
       "ref": {
@@ -327,7 +335,7 @@
       }
     },
     {
-      "gpio": 14,
+      "pin": "GPIO14",
       "channel": "ADC2_CH3",
       "restriction": "Cannot be used while Wi-Fi is active",
       "ref": {
@@ -337,7 +345,7 @@
       }
     },
     {
-      "gpio": 15,
+      "pin": "GPIO15",
       "channel": "ADC2_CH4",
       "restriction": "Cannot be used while Wi-Fi is active",
       "ref": {
@@ -347,7 +355,7 @@
       }
     },
     {
-      "gpio": 16,
+      "pin": "GPIO16",
       "channel": "ADC2_CH5",
       "restriction": "Cannot be used while Wi-Fi is active",
       "ref": {
@@ -357,7 +365,7 @@
       }
     },
     {
-      "gpio": 17,
+      "pin": "GPIO17",
       "channel": "ADC2_CH6",
       "restriction": "Cannot be used while Wi-Fi is active",
       "ref": {
@@ -367,7 +375,7 @@
       }
     },
     {
-      "gpio": 18,
+      "pin": "GPIO18",
       "channel": "ADC2_CH7",
       "restriction": "Cannot be used while Wi-Fi is active",
       "ref": {
@@ -377,7 +385,7 @@
       }
     },
     {
-      "gpio": 19,
+      "pin": "GPIO19",
       "channel": "ADC2_CH8",
       "restriction": "Cannot be used while Wi-Fi is active",
       "ref": {
@@ -387,7 +395,7 @@
       }
     },
     {
-      "gpio": 20,
+      "pin": "GPIO20",
       "channel": "ADC2_CH9",
       "restriction": "Cannot be used while Wi-Fi is active",
       "ref": {
@@ -397,6 +405,14 @@
       }
     }
   ],
+  "adcPinAdvice": {
+    "text": "ADC2 pins cannot be read while Wi-Fi is active, so the design uses an ADC1 pin.",
+    "ref": {
+      "doc": "ds",
+      "page": 59,
+      "where": "§4.2.2.1 SAR ADC, Note"
+    }
+  },
   "notes": [
     {
       "text": "ADC2 analog functions cannot be used with Wi-Fi simultaneously: prefer ADC1 (GPIO1–GPIO10).",

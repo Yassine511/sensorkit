@@ -58,6 +58,16 @@ export const Icons = {
   tune: { ios: 'slider.horizontal.3', md: 'tune' },
   wave: { ios: 'waveform', md: 'vital_signs' },
   cable: { ios: 'cable.connector', md: 'cable' },
+  settings: { ios: 'gearshape', md: 'settings' },
+  sun: { ios: 'sun.max', md: 'light_mode' },
+  moon: { ios: 'moon', md: 'dark_mode' },
+  auto: { ios: 'circle.lefthalf.filled', md: 'contrast' },
+  school: { ios: 'graduationcap', md: 'school' },
+  next: { ios: 'arrow.right', md: 'arrow_forward' },
+  prev: { ios: 'arrow.left', md: 'arrow_back' },
+  play: { ios: 'play.fill', md: 'play_arrow' },
+  pause: { ios: 'pause.fill', md: 'pause' },
+  reset: { ios: 'arrow.counterclockwise', md: 'restart_alt' },
 } as const satisfies Record<string, IconName>;
 
 export const CATEGORY: Record<string, { label: string; icon: IconName }> = {
@@ -67,6 +77,10 @@ export const CATEGORY: Record<string, { label: string; icon: IconName }> = {
   force: { label: 'Force', icon: { ios: 'hand.tap', md: 'touch_app' } },
   distance: { label: 'Distance', icon: { ios: 'ruler', md: 'straighten' } },
   'optical-bio': { label: 'Optical', icon: { ios: 'heart', md: 'favorite' } },
+  environment: { label: 'Environment', icon: { ios: 'cloud.sun', md: 'partly_cloudy_day' } },
+  gas: { label: 'Air quality', icon: { ios: 'aqi.medium', md: 'air' } },
+  water: { label: 'Water', icon: { ios: 'drop', md: 'water_drop' } },
+  light: { label: 'Light', icon: { ios: 'sun.max', md: 'light_mode' } },
 };
 export const categoryOf = (c: string) => CATEGORY[c] ?? { label: c, icon: Icons.chip };
 

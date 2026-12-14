@@ -5,6 +5,12 @@
  * filters) and I²C.
  */
 import {
+  analog,
+  applyProcessor,
+  boschSamplesTo,
+  gaussian,
+  rng,
+  timeAxis,
   butterworth,
   highpass2,
   lowpass2,
@@ -18,11 +24,15 @@ import {
   selfHeating,
   seriesValues,
   type SSection,
+  type Step,
 } from '@sensorkit/engine';
 import type { Mcu, Sensor } from '@sensorkit/sensor-db';
 import {
   adcNodeChecks,
+  adcRangePhrase,
+  anyVal,
   chooseAdcRange,
+  optSpec,
   fmtC,
   fmtHz,
   fmtR,
@@ -38,7 +48,8 @@ import {
   type AdcOption,
 } from './common';
 import { ecgBuild, emgBuild, firmwareLowpassSweep, imuBuild, SLOW_NOISE, slowScenario } from './sim';
-import type { ChainElement, Check, Design, DesignOptions, Part, Simulation, SourceLink } from './types';
+import { teach } from './teach';
+import type { ChainElement, Check, Design, DesignOptions, Part, Simulation, SourceLink, Teach } from './types';
 
 /** Divider Thévenin resistance limits, tried in order (design choice; the ESP32-S3 datasheet gives no figure). */
 export const SOURCE_IMPEDANCE_STEPS = [10e3, 20e3, 50e3];
@@ -54,6 +65,8 @@ export const DEFAULT_OPTIONS: DesignOptions = {
   fsrRangeOhm: [1e3, 100e3],
   myowareOutput: 'RAW',
   imuBandHz: 20,
+  bmeIir: 16,
+  ds18b20Bits: 12,
 };
 
 interface Ctx {
@@ -116,7 +129,7 @@ interface AnalogProfile {
   /** Volts → measurand, to show the ADC error in the sensor's own unit. */
   perVolt?: { factor: number; unit: string };
   onboard?: { label: string; sections: { id: string; label: string; sections: SSection[] }[] };
-  sim?: (k: number, hardware: SSection[], onboard: SSection[]) => Simulation;
+  sim?: (k: number, hardware: SSection[], onboard: SSection[], pinTeach: Teach) => Simulation;
 }
 
 function adcRangeCheck(best: AdcOption, options: AdcOption[], prof: AnalogProfile): Check {
@@ -128,7 +141,9 @@ function adcRangeCheck(best: AdcOption, options: AdcOption[], prof: AnalogProfil
     .join('; ');
   return {
     level: 'ok',
-    text: `ADC range ${best.setting} (0–${best.vMax} V, ±${formatEng(best.totalError, 'V')}) gives the smallest error referred to the sensor pin: ±${conv(best.inputReferredError)}. Others: ${others}.`,
+    text: others
+      ? `ADC range ${best.setting} (0–${best.vMax} V, ±${formatEng(best.totalError, 'V')}) gives the smallest error referred to the sensor pin: ±${conv(best.inputReferredError)}. Others: ${others}.`
+      : `ADC range 0–${best.vMax} V (${best.setting}), ±${formatEng(best.totalError, 'V')} total error: ±${conv(best.inputReferredError)} referred to the sensor pin.`,
     ref: best.ref,
   };
 }
@@ -143,8 +158,11 @@ function designAnalog(ctx: Ctx, prof: AnalogProfile): Design {
       `Fault protection is on: the divider keeps even the sensor's own ${prof.rail} V rail below the ${vAbs} V pin limit. This is a design choice, not a datasheet requirement; turn it off to use more of the ADC range.`,
     );
   }
+  const rain = optSpec(mcu, 'adcSourceImpedanceMax');
   ctx.assumptions.push(
-    `Divider source resistance kept as low as the sensor's load limit allows: ≤ 10 kΩ if possible, else 20 kΩ, else 50 kΩ (design choice: the ESP32-S3 datasheet gives no source-impedance limit; the pin capacitor supplies the sampling charge).`,
+    rain
+      ? `Divider source resistance kept as low as the sensor's load limit allows: ≤ 10 kΩ if possible, else 20 kΩ, else 50 kΩ (design choice inside the ${mcu.name}'s R_AIN limit of ${fmtR(anyVal(rain))}; the pin capacitor also supplies the sampling charge).`
+      : `Divider source resistance kept as low as the sensor's load limit allows: ≤ 10 kΩ if possible, else 20 kΩ, else 50 kΩ (design choice: the ${mcu.name} datasheet gives no source-impedance limit; the pin capacitor supplies the sampling charge).`,
   );
   const { best, options } = chooseAdcRange({
     mcu,
@@ -190,7 +208,7 @@ function designAnalog(ctx: Ctx, prof: AnalogProfile): Design {
       unit: 'Ω',
       role: 'Divider, top',
       why: `Scales ${fmtV(prof.vMax)} into the ${best.setting} range.${faultLine}`,
-      formula: `k = R2/(R1+R2) = ${d.ratio.toFixed(4)};  V_pin,max = k·${fmtV(prof.vMax)} = ${fmtV(d.vOutMax)} (worst case with 1 % parts ${fmtV(d.vOutMaxWorstCase)})`,
+      formula: `k = \\frac{R_{2}}{R_{1} + R_{2}} = \\frac{${fmtR(d.r2)}}{${fmtR(d.r1)} + ${fmtR(d.r2)}} = ${d.ratio.toFixed(4)};  V_{pin,max} = k·${fmtV(prof.vMax)} = ${fmtV(d.vOutMax)} (1 % parts, worst case ${fmtV(d.vOutMaxWorstCase)})`,
       ref: best.ref,
     });
     ctx.parts.push({
@@ -200,7 +218,7 @@ function designAnalog(ctx: Ctx, prof: AnalogProfile): Design {
       unit: 'Ω',
       role: 'Divider, bottom',
       why: `Sets the ratio with R1. Source resistance seen by the pin: R1 ∥ R2 = ${fmtR(d.rThevenin)}.`,
-      formula: `R_th = R1·R2/(R1+R2) = ${fmtR(d.rThevenin)};  I = ${formatEng(d.current, 'A')} at ${fmtV(prof.vMax)}`,
+      formula: `R_{th} = \\frac{R_{1}·R_{2}}{R_{1} + R_{2}} = ${fmtR(d.rThevenin)};  I = \\frac{V}{R_{1} + R_{2}} = ${formatEng(d.current, 'A')} at ${fmtV(prof.vMax)}`,
       ref: prof.minLoad?.ref,
     });
     ctx.chain.push({ kind: 'divider', r1PartId: 'R1', r2PartId: 'R2' });
@@ -222,6 +240,7 @@ function designAnalog(ctx: Ctx, prof: AnalogProfile): Design {
       unit: 'Ω' as const,
       role: 'Series resistor',
       why: 'Isolates the sensor output from the pin capacitor and limits fault current (1 kΩ is a design choice).',
+      formula: `I_{fault,max} = \\frac{V_{rail}}{R_{s}} = \\frac{${prof.rail} V}{1 kΩ} = ${formatEng(prof.rail / 1e3, 'A')}`,
     };
     if (!prof.seriesR) ctx.assumptions.push('Series resistor 1 kΩ between sensor and pin capacitor (design choice).');
     rSource = sr.value;
@@ -244,14 +263,14 @@ function designAnalog(ctx: Ctx, prof: AnalogProfile): Design {
     unit: 'F',
     role: 'Anti-alias / reservoir capacitor at the ADC pin',
     why: `With the ${fmtR(rSource)} source it forms a first-order low-pass at ${fmtHz(cap.fc)}, and it holds the pin steady while the ADC samples.`,
-    formula: `C = 1/(2π·R·f_c) = 1/(2π·${fmtR(rSource)}·${fmtHz(prof.fcTarget)}) = ${fmtC(cap.ideal)} → ${cap.clamped ? 'capped at' : 'E6'} ${fmtC(cap.c)} → f_c = ${fmtHz(cap.fc)}`,
+    formula: `C = \\frac{1}{2π·R·f_{c}} = \\frac{1}{2π·${fmtR(rSource)}·${fmtHz(prof.fcTarget)}} = ${fmtC(cap.ideal)} → ${cap.clamped ? 'capped at' : 'E6'} ${fmtC(cap.c)} → f_{c} = ${fmtHz(cap.fc)}`,
   });
   ctx.chain.push({ kind: 'shunt-c', partId: 'Cf' });
   ctx.chain.push({ kind: 'mcu-pin', label: pin.label, fn: 'adc' });
   ctx.checks.push({
     level: 'info',
-    text: `Use ${pin.label}: ADC2 pins cannot be read while Wi-Fi is active.`,
-    ref: pin.ref,
+    text: `Use ${pin.label}.${mcu.adcPinAdvice ? ` ${mcu.adcPinAdvice.text}` : ''}`,
+    ref: mcu.adcPinAdvice ? link(mcu.adcPinAdvice.ref, 'mcu') : pin.ref,
   });
 
   const hardware = [lowpass1(cap.fc)];
@@ -262,13 +281,14 @@ function designAnalog(ctx: Ctx, prof: AnalogProfile): Design {
   );
   ctx.checks.push(mainsAliasCheck(fs, o.mainsHz));
   const fsMax = spec(mcu, 'adcSampleRate');
+  const bestRange = mcu.adcRanges.find((r) => r.setting === best.setting)!;
   ctx.firmware.push(
-    `Read ${pin.label} with attenuation ${best.setting}${fsMax.max ? ` (ADC limit ${formatEng(fsMax.max, 'Hz')})` : ''}, sampling at ${fmtHz(fs)}.`,
+    `Read ${pin.label} with ${adcRangePhrase(mcu, bestRange)}${fsMax.max ? ` (ADC limit ${formatEng(fsMax.max, 'Hz')})` : ''}, sampling at ${fmtHz(fs)}.`,
   );
   if (k !== 1) ctx.firmware.push(`Divide the reading by k = ${k.toFixed(4)} to get the sensor voltage (measure R1 and R2 for best accuracy).`);
 
   return finish(ctx, {
-    summary: `${prof.rail} V supply, ${best.divider ? `divider ${fmtR(best.divider.r1)} / ${fmtR(best.divider.r2)}` : 'no divider'}, ${fmtC(cap.c)} at the pin, ADC ${best.setting}.`,
+    summary: `${prof.rail} V supply, ${best.divider ? `divider R1 = ${fmtR(best.divider.r1)}, R2 = ${fmtR(best.divider.r2)} (k = ${best.divider.ratio.toFixed(3)})` : 'no divider'}, C = ${fmtC(cap.c)} at the pin, ADC ${best.setting}.`,
     rail: prof.rail,
     adc: {
       setting: best.setting,
@@ -278,7 +298,7 @@ function designAnalog(ctx: Ctx, prof: AnalogProfile): Design {
       inputReferredError: best.inputReferredError,
       pinHint: pin.label,
     },
-    simulation: prof.sim?.(k, hardware, onboard),
+    simulation: prof.sim?.(k, hardware, onboard, teach.pinRc('R_{th}', rSource, cap.c, cap.fc)),
   });
 }
 
@@ -289,7 +309,18 @@ const SLOW_SIM = { duration: 20, fcs: [0.5, 1, 2, 5, 10] };
 /** Slow sensors are simulated at 250 Hz (above both mains frequencies' Nyquist) to keep the app responsive. */
 export const SLOW_SIM_FS = 250;
 
-function slowSim(ctx: Ctx, title: string, clean: (t: number) => number, hardware: SSection[], stageLabel: string, bandHz: number): Simulation {
+function slowSim(
+  ctx: Ctx,
+  title: string,
+  clean: (t: number) => number,
+  hardware: SSection[],
+  stageLabel: string,
+  bandHz: number,
+  pinTeach: Teach,
+  scenario: string,
+  extra: { fwFc?: number } = {},
+): Simulation {
+  const fwFc = extra.fwFc ?? 1;
   const fs = SLOW_SIM_FS;
   ctx.assumptions.push(
     `Simulation noise at the pin: ${fmtV(SLOW_NOISE.mainsV)} of ${ctx.o.mainsHz} Hz mains pickup and ${fmtV(SLOW_NOISE.whiteV)} rms broadband noise (assumed, for illustration).`,
@@ -301,11 +332,18 @@ function slowSim(ctx: Ctx, title: string, clean: (t: number) => number, hardware
     description: `${title} Illustrative signal and noise, not a recording; simulated at ${SLOW_SIM_FS} Hz.`,
     build: slowScenario({ fs, duration: SLOW_SIM.duration, mainsHz: ctx.o.mainsHz, clean }),
     stages: [
-      { id: 'hw', label: stageLabel, sections: hardware },
-      { id: 'fw', label: 'Firmware low-pass 2nd order, 1 Hz', sections: butterworth('lowpass', 2, 1) },
+      { id: 'hw', label: stageLabel, steps: [analog(hardware)], teach: pinTeach },
+      {
+        id: 'fw',
+        label: `Firmware low-pass 2nd order, ${fmtHz(fwFc)}`,
+        steps: [analog(butterworth('lowpass', 2, fwFc))],
+        firmware: true,
+        teach: teach.lowpass(fwFc, 2, 'firmware', `The signal changes slowly, so a low corner removes most of the ${ctx.o.mainsHz} Hz hum and broadband noise the pin RC leaves.`),
+      },
     ],
     sweep: firmwareLowpassSweep(hardware, SLOW_SIM.fcs),
     bandHz,
+    scenario,
   };
 }
 
@@ -332,8 +370,9 @@ function lm35(ctx: Ctx, rail: number): Design {
     fcTarget: 10,
     fcWhy: 'Pin RC corner 10 Hz: temperature changes far slower; firmware filtering does the rest (design choice).',
     perVolt: { factor: 1 / num(scale, 'typ'), unit: '°C' },
-    sim: (k, hw) =>
-      slowSim(ctx, 'LM35 temperature ramp.', (t) => k * num(scale, 'typ') * (25 + 15 * ramp(t, 2, 14)), hw, 'RC at ADC pin', 1),
+    sim: (k, hw, _o, pt) =>
+      slowSim(ctx, 'LM35 temperature ramp.', (t) => k * num(scale, 'typ') * (25 + 15 * ramp(t, 2, 14)), hw, 'RC at ADC pin', 1, pt,
+        'The room warms from 25 °C to 40 °C over 12 s. The wires pick up mains hum and broadband noise on the way to the ADC.'),
   });
 }
 
@@ -369,8 +408,9 @@ function tmp36(ctx: Ctx, rail: number): Design {
       ? { value: cByp.value, unit: 'F', role: 'Supply bypass', why: 'Datasheet bypass capacitor from +VS to GND, close to the sensor.', ref: sLink(rc.ref) }
       : undefined,
     perVolt: { factor: 1 / num(scale, 'typ'), unit: '°C' },
-    sim: (k, hw) =>
-      slowSim(ctx, 'TMP36 temperature ramp.', (t) => k * (num(offset, 'typ') + num(scale, 'typ') * (25 + 15 * ramp(t, 2, 14))), hw, 'RC at ADC pin', 1),
+    sim: (k, hw, _o, pt) =>
+      slowSim(ctx, 'TMP36 temperature ramp.', (t) => k * (num(offset, 'typ') + num(scale, 'typ') * (25 + 15 * ramp(t, 2, 14))), hw, 'RC at ADC pin', 1, pt,
+        'The room warms from 25 °C to 40 °C over 12 s. The wires pick up mains hum and broadband noise on the way to the ADC.'),
   });
 }
 
@@ -400,7 +440,7 @@ function sharp(ctx: Ctx, rail: number): Design {
     fcTarget: 3 / (2 * period),
     fcWhy: `Pin RC corner 3 × the update-rate Nyquist frequency, 3/(2·${(period * 1000).toFixed(1)} ms) = ${fmtHz(3 / (2 * period))}: passes each new reading, smooths the emitter pulses (design choice).`,
     bypass: { value: num(byp, 'min'), unit: 'F', role: 'Supply bypass (datasheet: ≥ 10 µF)', why: 'Stabilises the supply against the emitter current pulses.', ref: sLink(byp.ref) },
-    sim: (k, hw) =>
+    sim: (k, hw, _o, pt) =>
       slowSim(
         ctx,
         'Sharp distance staircase.',
@@ -411,6 +451,9 @@ function sharp(ctx: Ctx, rail: number): Design {
         hw,
         'RC at ADC pin',
         1 / (2 * period),
+        pt,
+        `A target moves back and forth; the sensor only updates every ${(period * 1000).toFixed(1)} ms, so its output is a staircase. Mains hum and noise ride on top.`,
+        { fwFc: 5 },
       ),
   });
 }
@@ -502,7 +545,7 @@ function ad8232(ctx: Ctx, rail: number): Design {
     fcTarget: 5 * lp,
     fcWhy: 'Pin RC corner 5 × the 40 Hz band edge, so the capacitor barely touches the ECG (design choice).',
     external,
-    sim: (_k, hw) => {
+    sim: (_k, hw, _o, pinTeach) => {
       const notch = [notch2(mains, 5)];
       const sweepList: Simulation['sweep'] = [];
       for (const h of [0.5, 1, 2])
@@ -511,7 +554,7 @@ function ad8232(ctx: Ctx, rail: number): Design {
             sweepList.push({
               label: `Butterworth HP ${h} Hz + LP ${l} Hz${n ? ` + ${mains} Hz notch` : ''}`,
               params: { hp: h, lp: l, notch: n },
-              sections: [...butterworth('highpass', 2, h), ...butterworth('lowpass', 2, l), ...hw, ...(n ? notch : [])],
+              steps: [analog([...butterworth('highpass', 2, h), ...butterworth('lowpass', 2, l), ...hw, ...(n ? notch : [])])],
             });
       return {
         fs,
@@ -520,13 +563,14 @@ function ad8232(ctx: Ctx, rail: number): Design {
         description: 'SYNTHETIC ECG (Gaussian-bump model) + wander + mains + noise. Illustrative, not clinical.',
         build: ecgBuild(fs, 6, mains),
         stages: [
-          { id: 'hp', label: external[0].label, sections: external[0].sections },
-          { id: 'lp', label: external[1].label, sections: external[1].sections },
-          { id: 'pin', label: 'RC at ADC pin', sections: hw },
-          { id: 'notch', label: `Firmware ${mains} Hz notch (Q = 5)`, sections: notch },
+          { id: 'hp', label: external[0].label, steps: [analog(external[0].sections)], teach: teach.highpass(hpFc, 'Electrodes add a DC offset of up to ±300 mV and breathing moves the baseline slowly; the high-pass removes both so the heartbeat stays centred.') },
+          { id: 'lp', label: external[1].label, steps: [analog(external[1].sections)], teach: teach.sallenKey(lpFc, lpQ, gain) },
+          { id: 'pin', label: 'RC at ADC pin', steps: [analog(hw)], teach: pinTeach },
+          { id: 'notch', label: `Firmware ${mains} Hz notch (Q = 5)`, steps: [analog(notch)], firmware: true, teach: teach.notch(mains, 5, 'firmware') },
         ],
         sweep: sweepList,
         bandHz: lp,
+        scenario: `A synthetic heartbeat (P, QRS, T waves) with slow baseline wander from breathing, ${mains} Hz mains hum and muscle noise, as seen at the electrodes.`,
       };
     },
   });
@@ -568,7 +612,7 @@ function myoware(ctx: Ctx, rail: number): Design {
     onboard: { label: useEnv ? `MyoWare envelope (${env} Hz)` : `MyoWare band-pass ${hpC}–${lpC} Hz`, sections: useEnv ? [] : onboard },
     sim: useEnv
       ? undefined
-      : (_k, hw) => {
+      : (_k, hw, _o, pinTeach) => {
           ctx.assumptions.push('Simulation: synthetic EMG bursts with wander, mains and noise, input-referred (mV).');
           const notch = [notch2(mains, 5)];
           const list: Simulation['sweep'] = [];
@@ -579,7 +623,7 @@ function myoware(ctx: Ctx, rail: number): Design {
                   list.push({
                     label: `HP ${h} Hz (order ${ho}) + LP ${l} Hz${n ? ` + ${mains} Hz notch` : ''}`,
                     params: { hp: h, hpOrder: ho, lp: l, notch: n },
-                    sections: [...butterworth('highpass', ho, h), ...butterworth('lowpass', 2, l), ...hw, ...(n ? notch : [])],
+                    steps: [analog([...butterworth('highpass', ho, h), ...butterworth('lowpass', 2, l), ...hw, ...(n ? notch : [])])],
                   });
           return {
             fs,
@@ -588,13 +632,14 @@ function myoware(ctx: Ctx, rail: number): Design {
             description: 'SYNTHETIC EMG (band-limited noise bursts) + wander + mains + noise. Illustrative only.',
             build: emgBuild(fs, 4, mains),
             stages: [
-              { ...onboard[0], onboard: true },
-              { ...onboard[1], onboard: true },
-              { id: 'pin', label: 'RC at ADC pin', sections: hw },
-              { id: 'notch', label: `Firmware ${mains} Hz notch (Q = 5)`, sections: notch },
+              { id: onboard[0].id, label: onboard[0].label, steps: [analog(onboard[0].sections)], onboard: true, teach: teach.highpass(hpC, 'On the MyoWare board: removes motion artefacts and electrode drift below the EMG band.') },
+              { id: onboard[1].id, label: onboard[1].label, steps: [analog(onboard[1].sections)], onboard: true, teach: teach.lowpass(lpC, 1, 'hardware', 'On the MyoWare board: limits the band to where muscle activity has energy.') },
+              { id: 'pin', label: 'RC at ADC pin', steps: [analog(hw)], teach: pinTeach },
+              { id: 'notch', label: `Firmware ${mains} Hz notch (Q = 5)`, steps: [analog(notch)], firmware: true, teach: teach.notch(mains, 5, 'firmware') },
             ],
             sweep: list,
             bandHz: lpC,
+            scenario: `Synthetic muscle bursts (band-limited noise, ${hpC}–${lpC} Hz) with slow electrode drift, ${mains} Hz hum and amplifier noise.`,
           };
         },
   });
@@ -617,7 +662,7 @@ interface ResistiveProfile {
   ref?: SourceLink;
   fcTarget: number;
   fcWhy: string;
-  sim: (v: (x: number) => number, hardware: SSection[]) => Simulation;
+  sim: (v: (x: number) => number, hardware: SSection[], pinTeach: Teach) => Simulation;
 }
 
 function designResistive(ctx: Ctx, prof: ResistiveProfile): Design {
@@ -669,11 +714,19 @@ function designResistive(ctx: Ctx, prof: ResistiveProfile): Design {
     text: `Fixed resistor ${fmtR(best.rf)} ${best.top ? 'to GND (sensor on top)' : 'to the rail (sensor at the bottom)'} with ADC ${r.setting} gives the smallest worst-case error over the range. Per range: ${perRange.join('; ')}.`,
     ref: link(r.ref, 'mcu'),
   });
-  ctx.checks.push({
-    level: 'warn',
-    text: `The ADC ranges are fixed voltages, not fractions of the ${prof.rail} V rail, so a 1 % rail change moves the reading by 1 %. Measure the rail on a spare ADC pin or calibrate on the board.`,
-    ref: link(r.ref, 'mcu'),
-  });
+  ctx.checks.push(
+    r.ratiometric
+      ? {
+          level: 'ok',
+          text: `The ${mcu.name} ADC measures 0–VDDA, and the divider runs from the same ${prof.rail} V rail: rail changes cancel out (ratiometric reading).`,
+          ref: link(r.ref, 'mcu'),
+        }
+      : {
+          level: 'warn',
+          text: `The ${mcu.name} ADC ranges are fixed voltages, not fractions of the ${prof.rail} V rail, so a 1 % rail change moves the reading by 1 %. Measure the rail on a spare ADC pin or calibrate on the board.`,
+          ref: link(r.ref, 'mcu'),
+        },
+  );
   if (prof.dissipation)
     ctx.checks.push({
       level: best.selfHeat > 0.1 ? 'warn' : 'ok',
@@ -688,7 +741,7 @@ function designResistive(ctx: Ctx, prof: ResistiveProfile): Design {
     unit: 'Ω',
     role: 'Fixed divider resistor',
     why: `Pins the divider output to ${fmtV(best.vmin)}–${fmtV(best.vmax)} over the range, inside ${r.setting} (0–${r.vMax} V).`,
-    formula: `V = ${prof.rail} V · ${best.top ? 'R_f/(R_f + R_s)' : 'R_s/(R_f + R_s)'}; chosen to minimise the worst-case error over the range`,
+    formula: `V = ${prof.rail} V · ${best.top ? '\\frac{R_{f}}{R_{f} + R_{s}}' : '\\frac{R_{s}}{R_{f} + R_{s}}'}  (R_{f} chosen to minimise the worst-case error over the range)`,
     ref: link(r.ref, 'mcu'),
   });
   ctx.chain.push({ kind: 'resistive-divider', sensorLabel: prof.sensorLabel, fixedPartId: 'Rf', sensorOnTop: best.top });
@@ -701,21 +754,21 @@ function designResistive(ctx: Ctx, prof: ResistiveProfile): Design {
     unit: 'F',
     role: 'Anti-alias / reservoir capacitor at the ADC pin',
     why: `Low-pass with the divider's source resistance (at most ${fmtR(best.rthMax)}): corner ≥ ${fmtHz(cap.fc)} across the range.`,
-    formula: `C = 1/(2π·R_th,max·f_c) = 1/(2π·${fmtR(best.rthMax)}·${fmtHz(prof.fcTarget)}) = ${fmtC(cap.ideal)} → ${cap.clamped ? 'capped at' : 'E6'} ${fmtC(cap.c)}`,
+    formula: `C = \\frac{1}{2π·R_{th,max}·f_{c}} = \\frac{1}{2π·${fmtR(best.rthMax)}·${fmtHz(prof.fcTarget)}} = ${fmtC(cap.ideal)} → ${cap.clamped ? 'capped at' : 'E6'} ${fmtC(cap.c)}`,
   });
   ctx.chain.push({ kind: 'shunt-c', partId: 'Cf' });
   ctx.chain.push({ kind: 'mcu-pin', label: pin.label, fn: 'adc' });
   const hardware = [lowpass1(cap.fc)];
   ctx.checks.push(...adcNodeChecks({ mcu, rSource: best.rthMax, c: cap.c, sections: hardware, mainsHz: o.mainsHz, bandHz: 1 }));
   ctx.checks.push(mainsAliasCheck(o.sampleRateHz, o.mainsHz));
-  ctx.firmware.push(`Read ${pin.label} with attenuation ${r.setting}, then solve the divider equation for the sensor resistance.`);
+  ctx.firmware.push(`Read ${pin.label} with ${adcRangePhrase(mcu, r)}, then solve the divider equation for the sensor resistance.`);
   const rf = best.rf;
   const top = best.top;
   return finish(ctx, {
-    summary: `${prof.rail} V divider with ${fmtR(rf)}, ${fmtC(cap.c)} at the pin, ADC ${r.setting}.`,
+    summary: `${prof.rail} V divider with R_f = ${fmtR(rf)}, C = ${fmtC(cap.c)} at the pin, ADC ${r.setting}.`,
     rail: prof.rail,
     adc: { setting: r.setting, vMax: r.vMax, totalError: r.totalError, ratio: 1, inputReferredError: r.totalError, pinHint: pin.label },
-    simulation: prof.sim((x) => dividerOut(prof.rail, prof.rOf(x), rf, top), hardware),
+    simulation: prof.sim((x) => dividerOut(prof.rail, prof.rOf(x), rf, top), hardware, teach.pinRc('R_{th,max}', best.rthMax, cap.c, cap.fc)),
   });
 }
 
@@ -761,9 +814,10 @@ function ntc(ctx: Ctx, rail: number): Design {
     ref: sLink(spec(s, 'shA1').ref),
     fcTarget: 10,
     fcWhy: 'Pin RC corner about 10 Hz: the thermistor itself responds in seconds (design choice).',
-    sim: (v, hw) => {
+    sim: (v, hw, pt) => {
       ctx.assumptions.push(`Simulation: step 25 → 60 °C at 2 s, following the datasheet thermal time constant τ = ${tau} s.`);
-      return slowSim(ctx, `NTC step response (τ = ${tau} s).`, (t) => v(t < 2 ? 25 : 25 + 35 * (1 - Math.exp(-(t - 2) / tau))), hw, 'RC at ADC pin', 1);
+      return slowSim(ctx, `NTC step response (τ = ${tau} s).`, (t) => v(t < 2 ? 25 : 25 + 35 * (1 - Math.exp(-(t - 2) / tau))), hw, 'RC at ADC pin', 1, pt,
+        `The thermistor is dropped into hot water at 2 s: its reading rises towards 60 °C with the datasheet time constant τ = ${tau} s. Mains hum and noise ride on the divider output.`);
     },
   });
 }
@@ -793,13 +847,14 @@ function fsr(ctx: Ctx, rail: number): Design {
     ref: rc ? sLink(rc.ref) : undefined,
     fcTarget: 10,
     fcWhy: 'Pin RC corner about 10 Hz: finger presses are slower (design choice).',
-    sim: (v, hw) => {
+    sim: (v, hw, pt) => {
       ctx.assumptions.push('Simulation: one press from the light to the hard end of the range, 1.5 s to 3.5 s (illustrative).');
       const press = (t: number) => {
         const a = ramp(t, 1.5, 1.8) * (1 - ramp(t, 3.2, 3.5));
         return Math.exp(Math.log(rMax) + a * (Math.log(rMin) - Math.log(rMax)));
       };
-      return slowSim(ctx, 'FSR press.', (t) => v(press(t)), hw, 'RC at ADC pin', 3);
+      return slowSim(ctx, 'FSR press.', (t) => v(press(t)), hw, 'RC at ADC pin', 3, pt,
+        'A finger presses the pad from 1.5 s to 3.5 s. Mains hum and noise ride on the divider output.', { fwFc: 5 });
     },
   });
 }
@@ -826,7 +881,7 @@ function mpu6050(ctx: Ctx, rail: number): Design {
   });
   ctx.checks.push({
     level: 'ok',
-    text: `I²C levels: ${adv.note} Sensor V_IH = 0.7·VLOGIC = ${(0.7 * rail).toFixed(2)} V; ESP32-S3 V_IH = ${num(spec(mcu, 'vihFraction'), 'min')}·VDD = ${(num(spec(mcu, 'vihFraction'), 'min') * mcuRail).toFixed(2)} V.`,
+    text: `I²C levels: ${adv.note} Sensor V_IH = 0.7·VLOGIC = ${(0.7 * rail).toFixed(2)} V; ${mcu.name} V_IH = ${num(spec(mcu, 'vihFraction'), 'min')}·VDD = ${(num(spec(mcu, 'vihFraction'), 'min') * mcuRail).toFixed(2)} V.`,
     ref: vihNote?.ref ? sLink(vihNote.ref) : undefined,
   });
   const addrNote = s.notes.find((n) => n.text.startsWith('I²C address'));
@@ -838,7 +893,7 @@ function mpu6050(ctx: Ctx, rail: number): Design {
     id: 'Rpu',
     kind: 'R',
     role: 'I²C pull-ups on SDA and SCL (×2)',
-    why: `Required: I²C lines are open-drain. The ESP32-S3 internal pull-up (${fmtR(pu.typ ?? pu.min ?? pu.max!)} typ) is weak, so fit external ones. Size them from bus capacitance and rise time (I²C specification, not yet in the database). Many GY-521 breakout boards already include them.`,
+    why: `Required: I²C lines are open-drain. The ${mcu.name} internal pull-up (${fmtR(pu.typ ?? pu.min ?? pu.max!)} typ) is weak, so fit external ones. Size them from bus capacitance and rise time (I²C specification, not yet in the database). Many GY-521 breakout boards already include them.`,
     ref: link(pu.ref, 'mcu'),
   });
   ctx.chain.push({ kind: 'rail', volts: rail, label: `${rail} V` });
@@ -880,8 +935,8 @@ function mpu6050(ctx: Ctx, rail: number): Design {
   const fw = butterworth('lowpass', 2, band);
   const sweepList: Simulation['sweep'] = [];
   for (const r of rows) {
-    sweepList.push({ label: `DLPF_CFG ${r.cfg} (${r.aBw} Hz)`, params: { cfg: r.cfg, fw: 0 }, sections: dl(r.aBw) });
-    sweepList.push({ label: `DLPF_CFG ${r.cfg} + firmware LP ${band} Hz`, params: { cfg: r.cfg, fw: 1 }, sections: [...dl(r.aBw), ...fw] });
+    sweepList.push({ label: `DLPF_CFG ${r.cfg} (${r.aBw} Hz)`, params: { cfg: r.cfg, fw: 0 }, steps: [analog(dl(r.aBw))] });
+    sweepList.push({ label: `DLPF_CFG ${r.cfg} + firmware LP ${band} Hz`, params: { cfg: r.cfg, fw: 1 }, steps: [analog([...dl(r.aBw), ...fw])] });
   }
   return finish(ctx, {
     summary: `${rail} V supply and VLOGIC, I²C ${adv.action === 'direct' ? 'direct' : adv.action}, DLPF_CFG ${chosen.cfg}, ${formatEng(rate, 'Hz')} output rate.`,
@@ -893,11 +948,574 @@ function mpu6050(ctx: Ctx, rail: number): Design {
       description: 'SYNTHETIC accelerometer axis: illustrative motion + assumed vibration + datasheet noise density.',
       build: imuBuild(fs, 4, nd),
       stages: [
-        { id: 'dlpf', label: `On-chip DLPF ${chosen.aBw} Hz (approx.)`, sections: dl(chosen.aBw), onboard: true },
-        { id: 'fw', label: `Firmware low-pass ${band} Hz`, sections: fw },
+        {
+          id: 'dlpf',
+          label: `On-chip DLPF ${chosen.aBw} Hz (approx.)`,
+          steps: [analog(dl(chosen.aBw))],
+          onboard: true,
+          teach: { ...teach.lowpass(chosen.aBw, 2, 'hardware', 'The MPU-6050 filters inside the chip before you read it (register CONFIG, DLPF_CFG).'), why: `Set by DLPF_CFG = ${chosen.cfg}: ${chosen.aBw} Hz bandwidth at the cost of ${chosen.aDelay} ms delay. The register map gives only bandwidth and delay, so the curve here is a 2nd-order approximation.` },
+        },
+        { id: 'fw', label: `Firmware low-pass ${band} Hz`, steps: [analog(fw)], firmware: true, teach: teach.lowpass(band, 2, 'firmware', `Keeps only the motion band of interest (${band} Hz) and removes the motor vibration the DLPF still lets through.`) },
       ],
       sweep: sweepList,
       bandHz: band,
+      scenario: 'One accelerometer axis: slow hand motion, plus vibration from a motor at 120 Hz and the sensor’s own white noise from its datasheet noise density.',
+    },
+  });
+}
+
+// ───────────────────────────── digital buses shared by the new sensors ─────────────────────────────
+
+/** Highest voltage an MCU digital input may see: FT (5 V tolerant) pins where the MCU has them, else the general pin limit. */
+function digitalPinMax(mcu: Mcu): { v: number; ref: SourceLink; ft: boolean } {
+  const ft = optSpec(mcu, 'ftPinVoltageMax');
+  if (ft) return { v: num(ft, 'max'), ref: link(ft.ref, 'mcu'), ft: true };
+  const a = spec(mcu, 'pinVoltageAbsMax');
+  return { v: num(a, 'max'), ref: link(a.ref, 'mcu'), ft: false };
+}
+
+function i2cPinLabel(mcu: Mcu) {
+  const p = mcu.digitalPins.i2c;
+  return p ? `SDA ${p.sda} / SCL ${p.scl}` : 'SDA / SCL (I²C pins, set in firmware)';
+}
+
+function mcuVih(mcu: Mcu) {
+  const f = spec(mcu, 'vihFraction');
+  const vdd = num(spec(mcu, 'supplyVoltage'), 'typ');
+  return { v: num(f, 'min') * vdd, frac: num(f, 'min'), vdd, ref: link(f.ref, 'mcu') };
+}
+
+/** Pull-up line items for an I²C bus whose high level is `busV`, checked against both ends. */
+function i2cBusChecks(ctx: Ctx, busV: number, sensorVih: { v: number; text: string; ref?: SourceLink }) {
+  const { mcu } = ctx;
+  const vih = mcuVih(mcu);
+  const pin = digitalPinMax(mcu);
+  ctx.checks.push({
+    level: busV >= vih.v ? 'ok' : 'error',
+    text: `Bus high level ${fmtV(busV)} ≥ ${mcu.name} V_IH = ${vih.frac}·VDD = ${fmtV(vih.v)}.`,
+    ref: vih.ref,
+  });
+  ctx.checks.push({
+    level: busV >= sensorVih.v ? 'ok' : 'error',
+    text: `Bus high level ${fmtV(busV)} ≥ sensor V_IH = ${sensorVih.text} = ${fmtV(sensorVih.v)}.`,
+    ref: sensorVih.ref,
+  });
+  ctx.checks.push({
+    level: busV <= pin.v ? 'ok' : 'error',
+    text:
+      busV <= pin.v
+        ? `Bus high level ${fmtV(busV)} is within the ${mcu.name} ${pin.ft ? '5 V-tolerant (FT) pin' : 'pin'} limit of ${fmtV(pin.v)}.`
+        : `Bus high level ${fmtV(busV)} exceeds the ${mcu.name} pin limit of ${fmtV(pin.v)}: pull up to 3.3 V or add a level shifter.`,
+    ref: pin.ref,
+  });
+}
+
+function slowNoiseBuild(fs: number, duration: number, clean: (t: number) => number, white: number, spikes?: { rate: number; amp: (u: number) => number; seed: number }) {
+  return () => {
+    const t = timeAxis(fs, duration);
+    const c = t.map(clean);
+    const g = gaussian(rng(spikes?.seed ?? 21));
+    const u = rng((spikes?.seed ?? 21) + 1);
+    const noisy = c.map((v) => {
+      let x = v + white * g();
+      if (spikes && u() < spikes.rate / fs) x += spikes.amp(u());
+      return x;
+    });
+    return { clean: c, noisy };
+  };
+}
+
+// ───────────────────────────── BME280 (I²C, on-chip IIR) ─────────────────────────────
+
+function bme280(ctx: Ctx, rail: number): Design {
+  const s = ctx.sensor;
+  const vihF = num(spec(s, 'vihFraction'), 'min');
+  const c = ctx.o.bmeIir;
+  const odr = num(spec(s, 'indoorNavOdr'), 'typ');
+  const iirNote = s.notes.find((n) => n.text.startsWith('IIR filter'))!;
+  const addrNote = s.notes.find((n) => n.text.startsWith('I²C address'))!;
+  const nyq = s.notes.find((n) => n.text.startsWith('The sensor samples'))!;
+  const table = s.tables.iir;
+  const samples75 = table.rows.find((r) => r[0] === c)?.[1] ?? boschSamplesTo(0.75, c);
+  ctx.checks.push({
+    level: rail <= num(spec(s, 'supplyVoltage'), 'max') ? 'ok' : 'error',
+    text: `VDD and VDDIO from the ${rail} V rail: inside ${num(spec(s, 'supplyVoltage'), 'min')}–${num(spec(s, 'supplyVoltage'), 'max')} V; absolute maximum ${num(spec(s, 'supplyVoltageAbsMax'), 'max')} V, so never 5 V.`,
+    ref: sLink(spec(s, 'supplyVoltageAbsMax').ref),
+  });
+  i2cBusChecks(ctx, rail, { v: vihF * rail, text: `${vihF}·VDDIO`, ref: sLink(spec(s, 'vihFraction').ref) });
+  ctx.checks.push({ level: 'info', text: addrNote.text, ref: sLink(addrNote.ref!) });
+  ctx.checks.push({
+    level: 'ok',
+    text: `IIR coefficient ${c}${c === 1 ? ' (off)' : ''}: ${samples75} sample${samples75 > 1 ? 's' : ''} to reach 75 % of a step, ${(samples75 / odr).toFixed(2)} s at ${odr} Hz.`,
+    ref: sLink(table.ref),
+  });
+  ctx.checks.push({ level: 'info', text: nyq.text, ref: sLink(nyq.ref!) });
+  const pu = spec(ctx.mcu, 'weakPullUp');
+  ctx.parts.push({
+    id: 'Rpu',
+    kind: 'R',
+    value: 10e3,
+    unit: 'Ω',
+    role: 'I²C pull-ups on SDA and SCL (×2), to the sensor rail',
+    why: `I²C lines are open-drain. The ${ctx.mcu.name} internal pull-up (${fmtR(anyVal(pu))} typ) is too weak for a reliable bus. 10 kΩ is what most BME280 breakouts already fit (design choice: skip these if yours has them). Pull up to ${rail} V, never above VDDIO + 0.3 V.`,
+    ref: link(pu.ref, 'mcu'),
+  });
+  ctx.chain.push({ kind: 'rail', volts: rail, label: `${rail} V` });
+  ctx.chain.push({ kind: 'sensor', label: s.name, pin: 'SDA / SCL' });
+  ctx.chain.push({ kind: 'i2c-bus', label: 'I²C', pullUpRail: rail, shifter: false, pullUpPartId: 'Rpu' });
+  ctx.chain.push({ kind: 'mcu-pin', label: i2cPinLabel(ctx.mcu), fn: 'i2c' });
+  ctx.firmware.push(
+    `Normal mode, pressure oversampling ×16, IIR coefficient ${c}, ${odr} Hz output (the datasheet's indoor-navigation settings, Table 9).`,
+    'Read the factory trimming parameters once, then convert raw readings with the datasheet compensation formulas.',
+  );
+  const noise = num(spec(s, 'pressureNoiseUnfiltered'), 'typ');
+  ctx.assumptions.push(
+    `Simulation: the sensor is lifted 1 m (−12 Pa, from the datasheet's 0.2 Pa ↔ 1.7 cm) and put back; ${noise} Pa rms reading noise (datasheet, filter off) and two door slams (+25 Pa, assumed).`,
+    `IIR coefficient ${c} (editable on this page); the datasheet's indoor-navigation setting is 16.`,
+  );
+  const fs = 100;
+  const dur = 24;
+  const slam = (t: number, t0: number) => (t >= t0 ? 25 * Math.exp(-(t - t0) / 0.25) : 0);
+  const lift = (t: number) => -12 * (ramp(t, 6, 9) - ramp(t, 15, 18));
+  const iir = (cc: number): Step => ({ kind: 'bosch-iir', coefficient: cc, rateHz: odr });
+  const sweepList: Simulation['sweep'] = [];
+  for (const cc of [1, 2, 4, 8, 16])
+    for (const m of [0, 5]) sweepList.push({ label: `IIR ${cc === 1 ? 'off' : cc}${m ? ` + median of ${m}` : ''}`, params: { c: cc, median: m }, steps: [iir(cc), ...(m ? [{ kind: 'median' as const, window: m * (fs / odr) }] : [])] });
+  return finish(ctx, {
+    summary: `${rail} V supply, I²C at 0x76, IIR coefficient ${c}, ${odr} Hz output rate.`,
+    rail,
+    simulation: {
+      fs,
+      duration: dur,
+      unit: 'Pa (change)',
+      description: 'SYNTHETIC pressure: a 1 m lift and two door slams, with the datasheet reading noise. Illustrative.',
+      build: () => {
+        const t = timeAxis(fs, dur);
+        const clean = t.map(lift);
+        const g = gaussian(rng(31));
+        const raw = t.map((ti) => lift(ti) + slam(ti, 3) + slam(ti, 12) + noise * g());
+        // The sensor samples at its own rate: the host sees each reading held.
+        const noisy = applyProcessor({ kind: 'hold', rateHz: odr }, raw, fs);
+        return { clean, noisy };
+      },
+      stages: [
+        {
+          id: 'iir',
+          label: `On-chip IIR, coefficient ${c}`,
+          steps: [iir(c)],
+          onboard: true,
+          teach: teach.boschIir(c, odr, samples75),
+        },
+        {
+          id: 'median',
+          label: 'Firmware median of 5 readings',
+          steps: [{ kind: 'median', window: 5 * (fs / odr) }],
+          firmware: true,
+          teach: teach.median(5, 'A door slam lasts a few readings, so a short median removes most of it while a real height change passes.'),
+        },
+      ],
+      sweep: sweepList,
+      bandHz: num(spec(s, 'indoorNavBandwidth'), 'typ'),
+      scenario: `You carry the sensor up 1 m (pressure falls 12 Pa) and back down. Two doors slam (short pressure spikes) and every reading has ${noise} Pa of noise. The sensor updates ${odr} times per second.`,
+      maxLagSec: 1.5,
+    },
+  });
+}
+
+// ───────────────────────────── SGP30 breakout (I²C, 1 Hz) ─────────────────────────────
+
+function sgp30(ctx: Ctx, rail: number): Design {
+  const s = ctx.sensor;
+  const pu = spec(s, 'boardPullUp');
+  const interval = num(spec(s, 'measurementInterval'), 'typ');
+  const warm = s.notes.find((n) => n.text.startsWith('For the first 15 s'))!;
+  const base = s.notes.find((n) => n.text.startsWith('Save the baseline'))!;
+  const puNote = s.notes.find((n) => n.text.startsWith("The breakout's"))!;
+  const pin = digitalPinMax(ctx.mcu);
+  ctx.checks.push({
+    level: 'ok',
+    text: `Power Vin from ${rail} V: the on-board regulator makes the chip's 1.8 V (chip limit ${num(spec(s, 'chipSupplyAbsMax'), 'max')} V, so never feed a bare SGP30 from 3.3 V).`,
+    ref: sLink(spec(s, 'supplyVoltage').ref),
+  });
+  ctx.checks.push({
+    level: rail <= pin.v ? 'ok' : 'error',
+    text:
+      rail <= pin.v
+        ? `The board's ${fmtR(anyVal(pu))} pull-ups go to Vin, so the bus idles at ${rail} V: within the ${ctx.mcu.name} limit of ${fmtV(pin.v)}.${ctx.mcu.digitalPins.i2c?.fiveVoltTolerant ? ` Its I²C pins ${ctx.mcu.digitalPins.i2c.scl} and ${ctx.mcu.digitalPins.i2c.sda} are 5 V tolerant (FT), so Vin = 5 V would also be safe.` : ''}`
+        : `With Vin = ${rail} V the board pulls SDA/SCL to ${rail} V, above the ${ctx.mcu.name} pin limit of ${fmtV(pin.v)}. Power Vin from 3.3 V.`,
+    ref: sLink(puNote.ref!),
+  });
+  const vih = mcuVih(ctx.mcu);
+  ctx.checks.push({ level: rail >= vih.v ? 'ok' : 'error', text: `Bus high ${fmtV(rail)} ≥ ${ctx.mcu.name} V_IH = ${fmtV(vih.v)}.`, ref: vih.ref });
+  ctx.checks.push({ level: 'info', text: `I²C address 0x58 (fixed), up to ${formatEng(num(spec(s, 'i2cClock'), 'max'), 'Hz')} clock.`, ref: sLink(spec(s, 'i2cClock').ref) });
+  ctx.checks.push({ level: 'info', text: `Supply current about ${formatEng(num(spec(s, 'supplyCurrent'), 'typ'), 'A')} while measuring: budget it on the rail.`, ref: sLink(spec(s, 'supplyCurrent').ref) });
+  ctx.parts.push({ id: 'Rpu', kind: 'R', value: anyVal(pu), unit: 'Ω', role: 'I²C pull-ups on the breakout (to Vin)', why: 'Already on the Adafruit board: no external pull-ups needed. They set the bus high level to Vin.', ref: sLink(pu.ref) });
+  ctx.chain.push({ kind: 'rail', volts: rail, label: `${rail} V` });
+  ctx.chain.push({ kind: 'sensor', label: 'SGP30 breakout', pin: 'SDA / SCL' });
+  ctx.chain.push({ kind: 'i2c-bus', label: 'I²C', pullUpRail: rail, shifter: false, pullUpPartId: 'Rpu' });
+  ctx.chain.push({ kind: 'mcu-pin', label: i2cPinLabel(ctx.mcu), fn: 'i2c' });
+  ctx.firmware.push(
+    'Send sgp30_iaq_init once, then sgp30_measure_iaq every 1 s (the baseline algorithm needs the steady rhythm).',
+    `Ignore readings for the first 15 s after init: ${warm.text.split(': ')[0].toLowerCase()} returns fixed values.`,
+    `${base.text} (store it every hour, design choice).`,
+  );
+  ctx.assumptions.push('Simulation: cooking raises TVOC from 50 to 600 ppb at 30 s and it clears from 70 s; 15 ppb rms reading noise and occasional spikes (assumed, illustrative).');
+  const fs = 4;
+  const dur = 150;
+  const clean = (t: number) => 50 + 550 * (t < 30 ? 0 : 1 - Math.exp(-(t - 30) / 10)) * (t < 70 ? 1 : Math.exp(-(t - 70) / 25));
+  const sweepList: Simulation['sweep'] = [];
+  for (const m of [0, 3, 5])
+    for (const fc of [0, 0.02, 0.05, 0.1])
+      sweepList.push({
+        label: `${m ? `median of ${m}` : 'no median'}${fc ? ` + LP ${fc} Hz` : ''}`,
+        params: { median: m, fc },
+        steps: [...(m ? [{ kind: 'median' as const, window: m * fs * interval }] : []), ...(fc ? [analog(butterworth('lowpass', 1, fc))] : [])],
+      });
+  return finish(ctx, {
+    summary: `Breakout on ${rail} V, I²C at 0x58, one reading per second.`,
+    rail,
+    simulation: {
+      fs,
+      duration: dur,
+      unit: 'ppb TVOC',
+      description: 'SYNTHETIC indoor-air event: illustrative TVOC rise and decay with reading noise.',
+      build: () => {
+        const b = slowNoiseBuild(fs, dur, clean, 15, { rate: 0.05, amp: (u) => 120 + 200 * u, seed: 41 })();
+        return { clean: b.clean, noisy: applyProcessor({ kind: 'hold', rateHz: 1 / interval }, b.noisy, fs) };
+      },
+      stages: [
+        { id: 'median', label: 'Firmware median of 3 readings', steps: [{ kind: 'median', window: 3 * fs * interval }], firmware: true, teach: teach.median(3, 'Gas readings jump when a draught or a spray passes the sensor for a second.') },
+        { id: 'lp', label: 'Firmware low-pass 0.05 Hz', steps: [analog(butterworth('lowpass', 1, 0.05))], firmware: true, teach: teach.lowpass(0.05, 1, 'firmware', 'Indoor air changes over minutes, so a very low corner averages away reading noise. A 0.05 Hz corner means a time constant of about 3 s.') },
+      ],
+      sweep: sweepList,
+      bandHz: 0.05,
+      scenario: 'Someone starts cooking at 30 s: TVOC climbs from 50 to about 600 ppb, then the room airs out from 70 s. The sensor gives one reading per second, with noise and the odd spike.',
+      maxLagSec: 6,
+    },
+  });
+}
+
+// ───────────────────────────── DS18B20 (1-Wire, quantised) ─────────────────────────────
+
+function ds18b20(ctx: Ctx, rail: number): Design {
+  const s = ctx.sensor;
+  const rc = s.referenceCircuits[0];
+  const rpu = rc.components.find((x) => x.ref === 'Rpu')!;
+  const bits = ctx.o.ds18b20Bits;
+  const res = s.tables.resolution;
+  const row = res.rows.find((r) => r[0] === bits)!;
+  const step = row[1]!;
+  const tconv = row[2]! / 1000;
+  const vih = num(spec(s, 'vihLocal'), 'min');
+  const pin = digitalPinMax(ctx.mcu);
+  const mv = mcuVih(ctx.mcu);
+  ctx.checks.push({ level: rail >= vih ? 'ok' : 'error', text: `DQ high level ${fmtV(rail)} ≥ sensor V_IH ${fmtV(vih)} (local power).`, ref: sLink(spec(s, 'vihLocal').ref) });
+  ctx.checks.push({ level: rail >= mv.v ? 'ok' : 'error', text: `DQ high level ${fmtV(rail)} ≥ ${ctx.mcu.name} V_IH = ${fmtV(mv.v)}.`, ref: mv.ref });
+  ctx.checks.push({
+    level: rail <= pin.v ? 'ok' : 'error',
+    text: rail <= pin.v ? `Pull-up to ${rail} V keeps DQ within the ${ctx.mcu.name} pin limit of ${fmtV(pin.v)}.` : `A pull-up to ${rail} V would exceed the ${ctx.mcu.name} pin limit of ${fmtV(pin.v)}.`,
+    ref: pin.ref,
+  });
+  ctx.checks.push({
+    level: 'ok',
+    text: `${bits}-bit resolution: steps of ${step} °C, one conversion every ${formatEng(tconv, 's')} at most. Accuracy ±${num(spec(s, 'accuracy'), 'max')} °C from −10 to +85 °C.`,
+    ref: sLink(res.ref),
+  });
+  ctx.parts.push({
+    id: 'Rpu',
+    kind: 'R',
+    value: rpu.value,
+    unit: 'Ω',
+    role: `1-Wire pull-up, DQ to ${rail} V`,
+    why: 'DQ is open-drain: the sensor and the MCU only pull it low. The datasheet circuit uses 4.7 kΩ to the supply.',
+    formula: `I_{low} = \\frac{V_{PU}}{R_{PU}} = \\frac{${rail} V}{${fmtR(rpu.value)}} = ${formatEng(rail / rpu.value, 'A')}  (≤ 4 mA sink)`,
+    ref: sLink(rc.ref),
+  });
+  ctx.chain.push({ kind: 'rail', volts: rail, label: `${rail} V` });
+  ctx.chain.push({ kind: 'sensor', label: s.name, pin: 'DQ' });
+  ctx.chain.push({ kind: 'onewire-bus', pullUpPartId: 'Rpu', rail });
+  ctx.chain.push({ kind: 'mcu-pin', label: 'Any GPIO (open-drain mode)', fn: 'onewire' });
+  ctx.firmware.push(
+    `Set the configuration register to ${bits}-bit resolution.`,
+    `Send Convert T (44h), wait ${formatEng(tconv, 's')}, then read the scratchpad (temperature in steps of ${step} °C).`,
+    'Several sensors can share DQ: address each by its 64-bit ROM code.',
+  );
+  ctx.assumptions.push('Simulation: the probe goes from 22 °C air into 30 °C water at 5 s, settling with a 3 s time constant (assumed: the datasheet gives no thermal time constant); 0.15 °C rms fluctuation from convection in the water (assumed).');
+  const fs = 20;
+  const dur = 30;
+  const conv = (b: number): Step[] => {
+    const r = res.rows.find((x) => x[0] === b)!;
+    return [{ kind: 'hold', rateHz: 1000 / r[2]! }, { kind: 'quantize', step: r[1]! }];
+  };
+  const sweepList: Simulation['sweep'] = [];
+  for (const b of [9, 10, 11, 12])
+    for (const fc of [0, 0.2])
+      sweepList.push({ label: `${b}-bit${fc ? ` + firmware LP ${fc} Hz` : ''}`, params: { bits: b, fc }, steps: [...conv(b), ...(fc ? [analog(butterworth('lowpass', 1, fc))] : [])] });
+  return finish(ctx, {
+    summary: `${rail} V supply, 4.7 kΩ pull-up on DQ, ${bits}-bit (${step} °C) every ${formatEng(tconv, 's')}.`,
+    rail,
+    simulation: {
+      fs,
+      duration: dur,
+      unit: '°C',
+      description: 'SYNTHETIC probe step from air into water; quantisation and update rate from the datasheet.',
+      build: slowNoiseBuild(fs, dur, (t) => (t < 5 ? 22 : 30 - 8 * Math.exp(-(t - 5) / 3)), 0.15),
+      stages: [
+        { id: 'conv', label: `${bits}-bit conversion every ${formatEng(tconv, 's')}`, steps: conv(bits), onboard: true, teach: { ...teach.quantize(step, '°C', bits), why: `The DS18B20 rounds each conversion to ${step} °C and needs ${formatEng(tconv, 's')} per conversion at ${bits} bits: finer steps cost slower updates (9-bit: 0.5 °C in 94 ms; 12-bit: 0.0625 °C in 750 ms).` } },
+        { id: 'lp', label: 'Firmware low-pass 0.2 Hz', steps: [analog(butterworth('lowpass', 1, 0.2))], firmware: true, teach: teach.lowpass(0.2, 1, 'firmware', 'Smooths the staircase between updates; useful at 9–10 bits where the steps are coarse.') },
+      ],
+      sweep: sweepList,
+      bandHz: 0.2,
+      scenario: 'The probe moves from 22 °C air into 30 °C water at 5 s and settles over a few seconds. The sensor converts at a fixed rate and rounds to its resolution step.',
+      maxLagSec: 2,
+    },
+  });
+}
+
+// ───────────────────────────── HC-SR04 (trigger / echo pulse) ─────────────────────────────
+
+function echoDivider(vEcho: number, vMin: number, vMax: number) {
+  let best: { r1: number; r2: number; k: number } | null = null;
+  const target = (vMin + vMax) / 2 / vEcho;
+  for (const r1 of seriesValues('E24', 1e3, 10e3))
+    for (const r2 of seriesValues('E24', 1e3, 22e3)) {
+      const k = r2 / (r1 + r2);
+      const lo = (vEcho * r2 * 0.99) / (r2 * 0.99 + r1 * 1.01);
+      const hi = (vEcho * r2 * 1.01) / (r2 * 1.01 + r1 * 0.99);
+      if (lo < vMin || hi > vMax) continue;
+      if (!best || Math.abs(k - target) < Math.abs(best.k - target) - 1e-9 || (Math.abs(k - target) < Math.abs(best.k - target) + 1e-9 && r1 + r2 < best.r1 + best.r2))
+        best = { r1, r2, k };
+    }
+  return best;
+}
+
+function hcsr04(ctx: Ctx, rail: number): Design {
+  const s = ctx.sensor;
+  const vEcho = num(spec(s, 'echoHighLevel'), 'typ');
+  const pin = digitalPinMax(ctx.mcu);
+  const mv = mcuVih(ctx.mcu);
+  const echoRef = sLink(spec(s, 'echoHighLevel').ref);
+  ctx.chain.push({ kind: 'rail', volts: rail, label: `${rail} V` });
+  ctx.chain.push({ kind: 'sensor', label: 'HC-SR04', pin: 'TRIG / ECHO' });
+  let k = 1;
+  // Straight connection only to a named timer pin that is itself 5 V tolerant: on many MCUs only some pins are.
+  const cap = ctx.mcu.digitalPins.timerCapture;
+  const direct = vEcho <= pin.v && !!cap?.fiveVoltTolerant;
+  if (direct) {
+    ctx.checks.push({
+      level: 'ok',
+      text: `ECHO swings to ${fmtV(vEcho)}; ${cap!.pin} (${cap!.fn}) is a 5 V tolerant FT pin rated to ${fmtV(pin.v)}, so ECHO can go straight to it, in digital mode with its pull-up and pull-down off. No divider. Do not use an analog-capable TTa pin (PA0–PA7, PB0, PB1): those are 3.3 V only.`,
+      ref: link(cap!.ref, 'mcu'),
+    });
+    ctx.chain.push({ kind: 'pulse-io' });
+  } else {
+    const d = echoDivider(vEcho, mv.v * 1.15, pin.v * 0.95);
+    if (!d) {
+      ctx.checks.push({ level: 'error', text: 'No E24 divider puts ECHO between the MCU V_IH and its pin limit.' });
+      return blocked(ctx, 'No echo divider fits.');
+    }
+    k = d.k;
+    const formula = `V_{pin} = V_{ECHO}·\\frac{R_{2}}{R_{1} + R_{2}} = ${fmtV(vEcho)}·\\frac{${fmtR(d.r2)}}{${fmtR(d.r1)} + ${fmtR(d.r2)}} = ${fmtV(vEcho * d.k)}`;
+    ctx.parts.push(
+      { id: 'R1', kind: 'R', value: d.r1, unit: 'Ω', role: 'Echo divider, top (ECHO to pin)', why: `ECHO swings to ${fmtV(vEcho)} but the ${ctx.mcu.name} pin allows ${fmtV(pin.v)}: the divider brings it down.`, formula, ref: echoRef },
+      { id: 'R2', kind: 'R', value: d.r2, unit: 'Ω', role: 'Echo divider, bottom (pin to GND)', why: `Keeps the high level above the ${ctx.mcu.name} V_IH (${fmtV(mv.v)}) with 15 % margin, and below ${fmtV(pin.v * 0.95)} with 1 % parts.`, formula, ref: mv.ref },
+    );
+    ctx.chain.push({ kind: 'pulse-io', echoR1PartId: 'R1', echoR2PartId: 'R2' });
+    ctx.checks.push({ level: 'ok', text: `Echo divider: ${fmtV(vEcho)} → ${fmtV(vEcho * d.k)} at the pin (limit ${fmtV(pin.v)}, V_IH ${fmtV(mv.v)}).`, ref: pin.ref });
+  }
+  ctx.chain.push({ kind: 'mcu-pin', label: cap ? `TRIG: any GPIO out · ECHO: ${cap.pin} (${cap.fn})` : 'TRIG: any GPIO out · ECHO: timer input', fn: 'gpio' });
+  ctx.checks.push({ level: 'warn', text: `The source gives no TRIG input threshold: check that the ${ctx.mcu.name}'s ${num(spec(ctx.mcu, 'supplyVoltage'), 'typ')} V output triggers your module.` });
+  const echoNote = s.notes.find((n) => n.text.startsWith('Echoes'))!;
+  ctx.checks.push({ level: 'info', text: echoNote.text, ref: sLink(echoNote.ref!) });
+  const rate = 20;
+  ctx.assumptions.push(`One ping every 50 ms (${rate} Hz): leaves 38 ms after the longest 4 m echo for stray echoes to die out (design choice).`);
+  ctx.firmware.push(
+    `Pulse TRIG high for ${formatEng(num(spec(s, 'triggerPulse'), 'typ'), 's')}.`,
+    `Measure the ECHO high time with a timer input capture${cap ? ` on ${cap.pin} (${cap.fn})` : ''}. Distance in cm is the high time divided by 58 µs.`,
+    `Ping at ${rate} Hz at most; run a median of 5 readings to reject stray echoes.`,
+  );
+  ctx.assumptions.push('Simulation: an object moves between 0.5 m and 1.5 m; 5 mm timing jitter, 0.3 cm resolution, 6 % of pings catch a stray short echo and 2 % see nothing (assumed).');
+  const fs = rate;
+  const dur = 20;
+  const sweepList: Simulation['sweep'] = [];
+  for (const m of [1, 3, 5, 7])
+    for (const fc of [0, 1, 2, 4])
+      sweepList.push({ label: `${m > 1 ? `median of ${m}` : 'no median'}${fc ? ` + LP ${fc} Hz` : ''}`, params: { median: m, fc }, steps: [...(m > 1 ? [{ kind: 'median' as const, window: m }] : []), ...(fc ? [analog(butterworth('lowpass', 1, fc))] : [])] });
+  return finish(ctx, {
+    summary: direct ? `${rail} V supply, ECHO straight to ${cap!.pin} (5 V tolerant), ${rate} pings per second.` : `${rail} V supply, ECHO divider R1 = ${fmtR(ctx.parts[0].value!)}, R2 = ${fmtR(ctx.parts[1].value!)} (k = ${k.toFixed(3)}), ${rate} pings per second.`,
+    rail,
+    simulation: {
+      fs,
+      duration: dur,
+      unit: 'm',
+      description: 'SYNTHETIC distance readings with jitter, stray echoes and dropouts. Illustrative.',
+      build: () => {
+        const t = timeAxis(fs, dur);
+        const clean = t.map((ti) => 1 + 0.5 * Math.sin(2 * Math.PI * 0.08 * ti));
+        const g = gaussian(rng(51));
+        const u = rng(52);
+        const noisy = clean.map((v) => {
+          const r = u();
+          if (r < 0.06) return 0.25 + 0.3 * u();
+          if (r < 0.08) return 4;
+          return Math.round((v + 0.005 * g()) / 0.003) * 0.003;
+        });
+        return { clean, noisy };
+      },
+      stages: [
+        { id: 'median', label: 'Firmware median of 5 pings', steps: [{ kind: 'median', window: 5 }], firmware: true, teach: teach.median(5, 'A stray echo or a missed echo gives one absurd reading among good ones: the median throws it away.') },
+        { id: 'lp', label: 'Firmware low-pass 2 Hz', steps: [analog(butterworth('lowpass', 1, 2))], firmware: true, teach: teach.lowpass(2, 1, 'firmware', 'Smooths the remaining timing jitter; the object moves slower than 2 Hz.') },
+      ],
+      sweep: sweepList,
+      bandHz: 0.5,
+      scenario: 'An object moves slowly between 0.5 m and 1.5 m in front of the sensor. Most pings are good to a few millimetres, but some catch a stray echo (reads too close) or miss entirely (reads 4 m).',
+      maxLagSec: 0.6,
+    },
+  });
+}
+
+// ───────────────────────────── analog modules: pH, TDS, light ─────────────────────────────
+
+function ph4502c(ctx: Ctx, rail: number): Design {
+  const s = ctx.sensor;
+  const out = spec(s, 'outputRange');
+  const mid = num(spec(s, 'neutralOutput'), 'typ');
+  const slope = num(spec(s, 'slope'), 'typ');
+  const fwNote = s.notes.find((n) => n.text.startsWith('Firmware in the vendor sketch'))!;
+  ctx.checks.push({ level: 'warn', text: `No output impedance is given for PO: the divider is kept ≥ 20 kΩ total to load it lightly (design choice). Calibrate with buffer solutions on the finished board.` });
+  ctx.checks.push({ level: 'info', text: `Set the offset pot so a shorted BNC (pH 7) reads ${mid} V at PO, before connecting the probe.`, ref: sLink(spec(s, 'neutralOutput').ref) });
+  ctx.assumptions.push('Simulation: the probe moves from pH 7 water into a pH 4 buffer at 5 s and settles with a 6 s time constant (assumed; the source only says to wait 2 minutes).');
+  return designAnalog(ctx, {
+    pin: 'PO',
+    rail,
+    vMax: num(out, 'max'),
+    vMaxWhy: `PO spans 0–${num(out, 'max')} V (pH 14 → 5 V).`,
+    vMaxRef: sLink(out.ref),
+    minLoad: { r: 20e3, why: 'Light load on PO (design choice; the source gives no drive figure).' },
+    bandHz: 0.5,
+    fcTarget: 5,
+    fcWhy: 'Pin RC corner 5 Hz: pH changes over seconds (design choice).',
+    perVolt: { factor: Math.abs(slope), unit: 'pH' },
+    sim: (k, hw, _o, pt) => {
+      ctx.firmware.push(
+        `${fwNote.text}`,
+        `Divide the ADC voltage by k = ${k.toFixed(4)} before applying pH = ${slope} · V + calibration: the vendor slope assumes PO read directly.`,
+      );
+      const fs = SLOW_SIM_FS;
+      const dur = 24;
+      const pH = (t: number) => (t < 5 ? 7 : 4 + 3 * Math.exp(-(t - 5) / 6));
+      const tm: Step = { kind: 'trimmed-mean', window: Math.round(0.3 * fs), drop: Math.round(0.06 * fs) };
+      return {
+        fs,
+        duration: dur,
+        unit: 'V at ADC pin',
+        description: 'SYNTHETIC pH step from 7 to 4 with mains hum and noise on the PO line. Illustrative.',
+        build: slowScenario({ fs, duration: dur, mainsHz: ctx.o.mainsHz, clean: (t) => k * (mid + (7 - pH(t)) / Math.abs(slope)) }),
+        stages: [
+          { id: 'hw', label: 'RC at ADC pin', steps: [analog(hw)], teach: pt },
+          { id: 'tm', label: 'Firmware trimmed mean (vendor sketch)', steps: [tm], firmware: true, teach: { ...teach.trimmedMean(10, 2), what: 'The vendor sketch reads 10 times 30 ms apart (a 300 ms window), sorts them, drops the 2 lowest and 2 highest, and averages the middle 6.' } },
+          { id: 'lp', label: 'Firmware low-pass 0.5 Hz', steps: [analog(butterworth('lowpass', 2, 0.5))], firmware: true, teach: teach.lowpass(0.5, 2, 'firmware', 'pH settles over seconds; a low corner removes the hum the pin RC and the trimmed mean leave.') },
+        ],
+        sweep: [...firmwareLowpassSweep(hw, [0.2, 0.5, 1, 2]), { label: '+ trimmed mean only', params: { tm: 1 }, steps: [analog(hw), tm] }, { label: '+ trimmed mean + LP 0.5 Hz', params: { tm: 1, fc: 0.5 }, steps: [analog(hw), tm, analog(butterworth('lowpass', 2, 0.5))] }],
+        bandHz: 0.5,
+        scenario: `The probe moves from neutral water (pH 7) into a pH 4 buffer at 5 s. The module's output follows with a lag; ${ctx.o.mainsHz} Hz hum and noise ride on the long probe cable.`,
+        maxLagSec: 1,
+      };
+    },
+  });
+}
+
+/** TDS from the DFRobot sample-code cubic (p. 5), and its inverse by Newton's method. */
+const tdsOf = (v: number) => (133.42 * v ** 3 - 255.86 * v ** 2 + 857.39 * v) * 0.5;
+function voltsForTds(ppm: number) {
+  let v = ppm / 430;
+  for (let i = 0; i < 20; i++) v -= (tdsOf(v) - ppm) / ((3 * 133.42 * v * v - 2 * 255.86 * v + 857.39) * 0.5);
+  return v;
+}
+
+function sen0244(ctx: Ctx, rail: number): Design {
+  const s = ctx.sensor;
+  const out = spec(s, 'outputRange');
+  const fw = s.notes.find((n) => n.text.startsWith('Firmware in the example'))!;
+  const interval = num(spec(s, 'sampleInterval'), 'typ');
+  ctx.checks.push({ level: 'info', text: `Probe in water ≤ ${num(spec(s, 'probeWaterTempMax'), 'max')} °C; accuracy ±${num(spec(s, 'accuracy'), 'max')} % of full scale at 25 °C.`, ref: sLink(spec(s, 'accuracy').ref) });
+  ctx.assumptions.push('Simulation: salt is added at 8 s, TDS rises from 150 to 450 ppm as it mixes (4 s time constant); 8 mV rms noise and bubble spikes (assumed).');
+  return designAnalog(ctx, {
+    pin: 'A',
+    rail,
+    vMax: num(out, 'max'),
+    vMaxWhy: `Output A spans 0–${num(out, 'max')} V whatever the supply.`,
+    vMaxRef: sLink(out.ref),
+    bandHz: 0.5,
+    fcTarget: 10,
+    fcWhy: 'Pin RC corner 10 Hz: TDS changes over seconds; the firmware median does the rest (design choice).',
+    sim: (k, hw, _o, pt) => {
+      ctx.firmware.push(fw.text, `Read every ${formatEng(interval, 's')} as in the example sketch.`);
+      const fs = 100;
+      const dur = 30;
+      const ppm = (t: number) => (t < 8 ? 150 : 450 - 300 * Math.exp(-(t - 8) / 4));
+      const medN = Math.round((30 * interval) * fs);
+      const held: Step = { kind: 'hold', rateHz: 1 / interval };
+      return {
+        fs,
+        duration: dur,
+        unit: 'V at ADC pin',
+        description: 'SYNTHETIC TDS step with noise and bubble spikes. Illustrative.',
+        build: slowNoiseBuild(fs, dur, (t) => k * voltsForTds(ppm(t)), 0.008, { rate: 0.5, amp: (u) => (u - 0.5) * 0.4, seed: 61 }),
+        stages: [
+          { id: 'hw', label: 'RC at ADC pin', steps: [analog(hw)], teach: pt },
+          { id: 'median', label: 'Firmware median of 30 readings (example sketch)', steps: [held, { kind: 'median', window: medN }], firmware: true, teach: { ...teach.median(30, 'The DFRobot sketch reads every 40 ms and takes the median of the last 30 (a 1.2 s window): bubbles and spikes disappear.') } },
+        ],
+        sweep: [...firmwareLowpassSweep(hw, [0.5, 1, 2], [1]), ...[9, 15, 30].map((n) => ({ label: `+ median of ${n}`, params: { median: n }, steps: [analog(hw), held, { kind: 'median' as const, window: Math.round(n * interval * fs) }] }))],
+        bandHz: 0.5,
+        scenario: 'Salt is stirred into the water at 8 s: dissolved solids rise from 150 to 450 ppm as it mixes. Bubbles on the probe cause brief spikes.',
+        maxLagSec: 1,
+      };
+    },
+  });
+}
+
+function dfr0026(ctx: Ctx, rail: number): Design {
+  const s = ctx.sensor;
+  const mains = ctx.o.mainsHz;
+  ctx.checks.push({ level: 'info', text: 'The output is not calibrated in lux: map readings to a light meter for absolute values.', ref: sLink(s.notes.find((n) => n.text.startsWith('Converting'))!.ref!) });
+  ctx.checks.push({ level: 'info', text: `Response time ${formatEng(num(spec(s, 'responseTime'), 'typ'), 's')}: fast enough to see lamps flicker at ${2 * mains} Hz (twice the mains frequency).`, ref: sLink(spec(s, 'responseTime').ref) });
+  ctx.assumptions.push(`Simulation: a lamp at 60 % of full scale flickering ±15 % at ${2 * mains} Hz (assumed), a hand shadow from 1.5 s to 2.5 s; output assumed proportional to light.`);
+  return designAnalog(ctx, {
+    pin: 'S',
+    rail,
+    vMax: rail,
+    vMaxWhy: `Output S can reach the ${rail} V supply in bright light.`,
+    vMaxRef: sLink(s.notes[0].ref!),
+    bandHz: 5,
+    fcTarget: 10,
+    fcWhy: `Pin RC corner 10 Hz: passes hand-speed light changes, attenuates the ${2 * mains} Hz lamp flicker (design choice).`,
+    sim: (k, hw, _o, pt) => {
+      const fs = 1000;
+      const dur = 4;
+      const smooth = (t: number) => 0.6 - 0.4 * (ramp(t, 1.5, 1.6) - ramp(t, 2.4, 2.5));
+      const avgN = Math.round(fs / (2 * mains));
+      ctx.firmware.push(`Average over whole flicker periods: ${avgN} samples at ${fmtHz(fs)} = 1/${2 * mains} Hz cancels the lamp ripple exactly.`);
+      return {
+        fs,
+        duration: dur,
+        unit: 'V at ADC pin',
+        description: `SYNTHETIC room light with ${2 * mains} Hz lamp flicker and a passing shadow. Illustrative.`,
+        build: () => {
+          const t = timeAxis(fs, dur);
+          const clean = t.map((ti) => k * rail * smooth(ti));
+          const g = gaussian(rng(71));
+          const noisy = t.map((ti) => k * rail * (smooth(ti) * (1 + 0.15 * Math.sin(2 * Math.PI * 2 * mains * ti)) + 0.004 * g()));
+          return { clean, noisy };
+        },
+        stages: [
+          { id: 'hw', label: 'RC at ADC pin', steps: [analog(hw)], teach: pt },
+          { id: 'avg', label: `Firmware average over 1/${2 * mains} s`, steps: [{ kind: 'trimmed-mean', window: avgN, drop: 0 }], firmware: true, teach: { what: `Average the last ${avgN} samples: exactly one flicker period at ${2 * mains} Hz.`, why: 'A moving average has zeros at multiples of 1/window, so a window of one flicker period removes the flicker completely while a shadow still shows within 10 ms.', formula: `H(f) = 0 at f = \\frac{k}{T_{window}} = k·${2 * mains} Hz` } },
+        ],
+        sweep: [...firmwareLowpassSweep(hw, [5, 10, 20], [1, 2]), ...[1, 2].map((m) => ({ label: `+ average over ${m} flicker period${m > 1 ? 's' : ''}`, params: { periods: m }, steps: [analog(hw), { kind: 'trimmed-mean' as const, window: m * avgN, drop: 0 }] }))],
+        bandHz: 5,
+        scenario: `A ceiling lamp lights the sensor; like most lamps on AC it flickers at ${2 * mains} Hz. A hand passes over the sensor between 1.5 s and 2.5 s.`,
+      };
     },
   });
 }
@@ -913,6 +1531,13 @@ const FLOWS: Record<string, (ctx: Ctx, rail: number) => Design> = {
   ad8232,
   'myoware-2': myoware,
   'mpu-6050': mpu6050,
+  bme280,
+  sgp30,
+  ds18b20,
+  'hc-sr04': hcsr04,
+  'ph-4502c': ph4502c,
+  sen0244,
+  dfr0026,
 };
 
 export function design(sensor: Sensor, mcu: Mcu, options: Partial<DesignOptions> = {}): Design {

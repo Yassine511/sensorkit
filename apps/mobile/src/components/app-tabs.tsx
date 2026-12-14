@@ -16,9 +16,9 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Icon sf={{ default: 'sensor', selected: 'sensor.fill' }} md="sensors" />
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="explore">
-        <NativeTabs.Trigger.Label>Filter Lab</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="waveform" md="vital_signs" />
+      <NativeTabs.Trigger name="settings">
+        <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'gearshape', selected: 'gearshape.fill' }} md="settings" />
       </NativeTabs.Trigger>
     </NativeTabs>
   );

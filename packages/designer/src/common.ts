@@ -103,7 +103,8 @@ export function chooseAdcRange(p: AdcChoiceInput): { best: AdcOption | null; opt
   const absMax = num(spec(p.mcu, 'pinVoltageAbsMax'), 'max');
   const options: AdcOption[] = p.mcu.adcRanges.map((r) => {
     const base = { setting: r.setting, vMax: r.vMax, totalError: r.totalError, ref: link(r.ref, 'mcu') };
-    const usable = r.vMax * (1 - headroom);
+    // A ratiometric range is the supply itself: a sensor on that rail cannot exceed it, so no headroom is needed.
+    const usable = r.ratiometric && p.vMax <= r.vMax ? r.vMax : r.vMax * (1 - headroom);
     const faultLimit = p.protect && p.vFault !== undefined ? absMax / p.vFault : 1;
     const target = Math.min(usable / p.vMax, faultLimit);
     if (target >= 1) return { ...base, ok: true, ratio: 1, divider: null, inputReferredError: r.totalError };
@@ -137,11 +138,20 @@ export function nodeCapacitor(rSource: number, fcTarget: number) {
   return { ideal, c, clamped: c < ideal * 0.75, fc: 1 / (TWO_PI * rSource * c) };
 }
 
-/** First ADC1 pin: ADC2 is blocked while Wi-Fi runs on the ESP32-S3. */
+/** First ADC pin without a restriction (on the ESP32-S3, ADC2 is blocked while Wi-Fi runs). */
 export function pickAdcPin(mcu: Mcu) {
   const pin = mcu.adcPins.find((p) => !p.restriction) ?? mcu.adcPins[0];
-  return { label: `GPIO${pin.gpio} (${pin.channel})`, ref: link(pin.ref, 'mcu'), pin };
+  return { label: `${pin.pin} (${pin.channel})`, ref: link(pin.ref, 'mcu'), pin };
 }
+
+/** How firmware selects this ADC range, in the MCU family's own words. */
+export function adcRangePhrase(mcu: Mcu, r: { setting: string; vMax: number; ratiometric?: boolean }) {
+  return r.ratiometric ? `the 0–${r.setting} range (${r.vMax} V)` : `${mcu.family.adcSettingName} ${r.setting} (0–${r.vMax} V)`;
+}
+
+/** Optional MCU spec: undefined when the datasheet gives no figure. */
+export const optSpec = (obj: { specs: Record<string, Spec> }, key: string): Spec | undefined => obj.specs[key];
+export const anyVal = (s: Spec) => s.typ ?? s.max ?? s.min!;
 
 /** Standard checks for any analog node feeding the ADC. */
 export function adcNodeChecks(p: {
@@ -164,16 +174,32 @@ export function adcNodeChecks(p: {
     text: `Pin leakage × source resistance = ${formatEng(iLeak, 'A')} × ${fmtR(p.rSource)} = ${fmtV(vErr)} worst-case offset.`,
     ref: link(leak.ref, 'mcu'),
   });
-  const test = spec(p.mcu, 'adcTestCapacitor');
-  const cTest = test.typ ?? test.min ?? test.max!;
-  checks.push({
-    level: 'info',
-    text:
-      p.c >= cTest
-        ? `${fmtC(p.c)} at the pin is at least the ${fmtC(cTest)} the datasheet used when it measured the ADC error table.`
-        : `${fmtC(p.c)} at the pin is smaller than the ${fmtC(cTest)} the datasheet used when it measured the ADC error table, so the real error may be larger than listed. A bigger C would cut into the signal band.`,
-    ref: link(test.ref, 'mcu'),
-  });
+  const test = optSpec(p.mcu, 'adcTestCapacitor');
+  if (test) {
+    const cTest = anyVal(test);
+    checks.push({
+      level: 'info',
+      text:
+        p.c >= cTest
+          ? `${fmtC(p.c)} at the pin is at least the ${fmtC(cTest)} the datasheet used when it measured the ADC error table.`
+          : `${fmtC(p.c)} at the pin is smaller than the ${fmtC(cTest)} the datasheet used when it measured the ADC error table, so the real error may be larger than listed. A bigger C would cut into the signal band.`,
+      ref: link(test.ref, 'mcu'),
+    });
+  }
+  const rain = optSpec(p.mcu, 'adcSourceImpedanceMax');
+  const cadc = optSpec(p.mcu, 'adcSampleCapacitor');
+  if (rain) {
+    const lim = anyVal(rain);
+    const ratio = cadc ? p.c / anyVal(cadc) : Infinity;
+    checks.push({
+      level: p.rSource <= lim || ratio >= 1000 ? 'ok' : 'warn',
+      text:
+        p.rSource <= lim
+          ? `Source resistance ${fmtR(p.rSource)} ≤ R_AIN max ${fmtR(lim)}: the ADC's sample capacitor charges fully in the sampling time.`
+          : `Source resistance ${fmtR(p.rSource)} is above R_AIN max ${fmtR(lim)}, but the ${fmtC(p.c)} pin capacitor is ${cadc ? `${Math.round(ratio)} × the ${fmtC(anyVal(cadc))} sample capacitor` : 'large'}, so it supplies the sample charge with a tiny droop. Keep the sample rate low.`,
+      ref: link(rain.ref, 'mcu'),
+    });
+  }
   const atBand = magDb(p.sections, p.bandHz);
   checks.push({
     level: atBand < -1 ? 'warn' : 'ok',

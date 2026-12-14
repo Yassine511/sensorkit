@@ -1,0 +1,133 @@
+{
+  "id": "hc-sr04",
+  "name": "HC-SR04 ultrasonic distance module",
+  "manufacturer": "Generic (Cytron manual)",
+  "category": "distance",
+  "measurand": "Distance",
+  "level": "module",
+  "output": {
+    "kind": "digital-pulse"
+  },
+  "verification": {
+    "status": "partial",
+    "checkedOn": "2026-12-14",
+    "notes": "Source is a 2014 student write-up that quotes the Cytron Technologies HC-SR04 user's manual; no manufacturer datasheet with tested limits. No logic thresholds or timing tolerances are given."
+  },
+  "sources": {
+    "ds": {
+      "title": "HC-SR04 Ultrasonic Sensor (explainer, quotes the Cytron user's manual)",
+      "publisher": "E. J. Morgan",
+      "revision": "Nov. 16 2014",
+      "localFile": "HC-SR04.pdf",
+      "readOn": "2026-12-14"
+    }
+  },
+  "specs": {
+    "supplyVoltage": {
+      "min": 5,
+      "typ": 5,
+      "max": 5,
+      "unit": "V",
+      "note": "+5 V DC; no tolerance given",
+      "ref": {
+        "doc": "ds",
+        "page": 2,
+        "where": "§2 HC-SR04 Specifications"
+      }
+    },
+    "quiescentCurrent": {
+      "max": 0.002,
+      "unit": "A",
+      "ref": {
+        "doc": "ds",
+        "page": 2,
+        "where": "§2 HC-SR04 Specifications"
+      }
+    },
+    "workingCurrent": {
+      "typ": 0.015,
+      "unit": "A",
+      "ref": {
+        "doc": "ds",
+        "page": 2,
+        "where": "§2 HC-SR04 Specifications"
+      }
+    },
+    "range": {
+      "min": 0.02,
+      "max": 4,
+      "unit": "m",
+      "ref": {
+        "doc": "ds",
+        "page": 2,
+        "where": "§2 HC-SR04 Specifications"
+      }
+    },
+    "resolution": {
+      "typ": 0.003,
+      "unit": "m",
+      "ref": {
+        "doc": "ds",
+        "page": 2,
+        "where": "§2 HC-SR04 Specifications"
+      }
+    },
+    "triggerPulse": {
+      "typ": 1e-05,
+      "unit": "s",
+      "ref": {
+        "doc": "ds",
+        "page": 2,
+        "where": "§2 HC-SR04 Specifications"
+      }
+    },
+    "burstFrequency": {
+      "typ": 40000,
+      "unit": "Hz",
+      "note": "eight-cycle burst",
+      "ref": {
+        "doc": "ds",
+        "page": 3,
+        "where": "§3 Timing Chart and Pin Explanations"
+      }
+    },
+    "speedOfSound": {
+      "typ": 343,
+      "unit": "m/s",
+      "conditions": "Standard temperature and pressure",
+      "ref": {
+        "doc": "ds",
+        "page": 4,
+        "where": "§3, Equation 2"
+      }
+    },
+    "echoHighLevel": {
+      "typ": 5,
+      "unit": "V",
+      "note": "ECHO outputs 5 V",
+      "ref": {
+        "doc": "ds",
+        "page": 4,
+        "where": "§4 Wiring the HC-SR04, item 4"
+      }
+    }
+  },
+  "notes": [
+    {
+      "text": "Distance = echo time / 58 µs per cm (round trip at 343 m/s).",
+      "ref": {
+        "doc": "ds",
+        "page": 4,
+        "where": "§3, Equation 3"
+      }
+    },
+    {
+      "text": "Echoes from a previous pulse can come back late and read as a closer object: shield the sensor and leave time between pulses.",
+      "ref": {
+        "doc": "ds",
+        "page": 5,
+        "where": "§5 Errors and Bad Readings"
+      }
+    }
+  ]
+}

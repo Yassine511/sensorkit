@@ -1,0 +1,282 @@
+{
+  "id": "stm32f030",
+  "name": "STM32F030",
+  "manufacturer": "STMicroelectronics",
+  "family": {
+    "adcSettingName": "reference",
+    "supplyNote": "Typical F0 boards run the chip and VDDA from a 3.3 V regulator; 5 V is on the board connector."
+  },
+  "verification": {
+    "status": "verified",
+    "checkedOn": "2026-12-14",
+    "notes": "STM32F030x4/x6/x8/xC datasheet DS9773 Rev 5, page images checked. Used as the reference for the STM32F0 family; other F0 parts share the 12-bit ADC and the I/O structures but check their own datasheet. VDDA is assumed tied to the 3.3 V VDD rail."
+  },
+  "sources": {
+    "ds": {
+      "title": "STM32F030x4/x6/x8/xC Datasheet",
+      "publisher": "STMicroelectronics",
+      "docNumber": "DS9773",
+      "revision": "Rev 5 (November 2021)",
+      "url": "https://www.st.com/resource/en/datasheet/stm32f030f4.pdf",
+      "readOn": "2026-12-14"
+    }
+  },
+  "specs": {
+    "supplyVoltage": {
+      "min": 2.4,
+      "typ": 3.3,
+      "max": 3.6,
+      "unit": "V",
+      "conditions": "VDD standard operating voltage; typ is the 3.3 V rail of common boards",
+      "ref": {
+        "doc": "ds",
+        "page": 44,
+        "where": "Table 21 General operating conditions"
+      }
+    },
+    "pinVoltageAbsMax": {
+      "min": -0.3,
+      "max": 3.6,
+      "unit": "V",
+      "conditions": "TTa (analog-capable) I/O, VDDA = 3.3 V",
+      "note": "Operating limit VDDA + 0.3 V for TTa pins (Table 21); the absolute maximum is 4.0 V (Table 18). The design keeps analog pins at or below VDDA + 0.3 V.",
+      "ref": {
+        "doc": "ds",
+        "page": 45,
+        "where": "Table 21 General operating conditions, VIN TTa I/O"
+      }
+    },
+    "ftPinVoltageMax": {
+      "min": -0.3,
+      "max": 5.5,
+      "unit": "V",
+      "conditions": "FT and FTf I/O (5 V tolerant), digital mode",
+      "note": "5 V tolerance holds only in digital mode with the internal pull-up/pull-down disabled (Table 46 note 3). ADC inputs are TTa, not FT.",
+      "ref": {
+        "doc": "ds",
+        "page": 45,
+        "where": "Table 21 General operating conditions, VIN FT and FTf I/O"
+      }
+    },
+    "vihFraction": {
+      "min": 0.7,
+      "unit": "×VDD",
+      "conditions": "All I/Os except BOOT0",
+      "ref": {
+        "doc": "ds",
+        "page": 61,
+        "where": "Table 46 I/O static characteristics, VIH"
+      }
+    },
+    "vilFraction": {
+      "max": 0.3,
+      "unit": "×VDD",
+      "conditions": "All I/Os except BOOT0",
+      "ref": {
+        "doc": "ds",
+        "page": 61,
+        "where": "Table 46 I/O static characteristics, VIL"
+      }
+    },
+    "pinCapacitance": {
+      "typ": 5e-12,
+      "unit": "F",
+      "ref": {
+        "doc": "ds",
+        "page": 62,
+        "where": "Table 46 I/O static characteristics, CIO"
+      }
+    },
+    "inputLeakage": {
+      "max": 2e-07,
+      "unit": "A",
+      "conditions": "TTa in analog mode, VSS ≤ VIN ≤ VDDA",
+      "note": "± value",
+      "ref": {
+        "doc": "ds",
+        "page": 62,
+        "where": "Table 46 I/O static characteristics, Ilkg"
+      }
+    },
+    "weakPullUp": {
+      "min": 25000,
+      "typ": 40000,
+      "max": 55000,
+      "unit": "Ω",
+      "ref": {
+        "doc": "ds",
+        "page": 62,
+        "where": "Table 46 I/O static characteristics, RPU"
+      }
+    },
+    "adcBits": {
+      "typ": 12,
+      "unit": "bit",
+      "ref": {
+        "doc": "ds",
+        "page": 67,
+        "where": "§6.3.16 12-bit ADC characteristics"
+      }
+    },
+    "adcSampleRate": {
+      "min": 50000,
+      "max": 1000000,
+      "unit": "Hz",
+      "ref": {
+        "doc": "ds",
+        "page": 67,
+        "where": "Table 50 ADC characteristics, fS"
+      }
+    },
+    "adcSourceImpedanceMax": {
+      "max": 50000,
+      "unit": "Ω",
+      "conditions": "fADC = 14 MHz, sampling time 55.5 cycles (3.96 µs)",
+      "note": "Shorter sampling times allow less: 25.2 kΩ at 28.5 cycles, 11.4 kΩ at 13.5 cycles (Table 51).",
+      "ref": {
+        "doc": "ds",
+        "page": 69,
+        "where": "Table 51 RAIN max for fADC = 14 MHz"
+      }
+    },
+    "adcSampleCapacitor": {
+      "max": 8e-12,
+      "unit": "F",
+      "ref": {
+        "doc": "ds",
+        "page": 67,
+        "where": "Table 50 ADC characteristics, CADC"
+      }
+    },
+    "adcTotalErrorLsb": {
+      "typ": 3.3,
+      "max": 4,
+      "unit": "LSB",
+      "conditions": "fPCLK = 48 MHz, fADC = 14 MHz, RAIN < 10 kΩ, VDDA = 2.7 V to 3.6 V, TA = −40 to 85 °C, after internal calibration",
+      "note": "± value, ET (total unadjusted error)",
+      "ref": {
+        "doc": "ds",
+        "page": 69,
+        "where": "Table 52 ADC accuracy"
+      }
+    }
+  },
+  "adcRanges": [
+    {
+      "setting": "VDDA",
+      "vMin": 0,
+      "vMax": 3.3,
+      "totalError": 0.00322,
+      "ratiometric": true,
+      "ref": {
+        "doc": "ds",
+        "page": 69,
+        "where": "Table 52 ADC accuracy (ET ±4 LSB); conversion range 0 to VDDA, Table 50"
+      }
+    }
+  ],
+  "adcPins": [
+    {
+      "pin": "PA0",
+      "channel": "ADC_IN0",
+      "ref": {
+        "doc": "ds",
+        "page": 29,
+        "where": "Table 11 Pin definitions"
+      }
+    },
+    {
+      "pin": "PA1",
+      "channel": "ADC_IN1",
+      "ref": {
+        "doc": "ds",
+        "page": 29,
+        "where": "Table 11 Pin definitions"
+      }
+    },
+    {
+      "pin": "PA2",
+      "channel": "ADC_IN2",
+      "ref": {
+        "doc": "ds",
+        "page": 29,
+        "where": "Table 11 Pin definitions"
+      }
+    },
+    {
+      "pin": "PA3",
+      "channel": "ADC_IN3",
+      "ref": {
+        "doc": "ds",
+        "page": 29,
+        "where": "Table 11 Pin definitions"
+      }
+    },
+    {
+      "pin": "PA4",
+      "channel": "ADC_IN4",
+      "ref": {
+        "doc": "ds",
+        "page": 29,
+        "where": "Table 11 Pin definitions"
+      }
+    },
+    {
+      "pin": "PA5",
+      "channel": "ADC_IN5",
+      "ref": {
+        "doc": "ds",
+        "page": 29,
+        "where": "Table 11 Pin definitions"
+      }
+    }
+  ],
+  "adcPinAdvice": {
+    "text": "Analog inputs are TTa pins: 3.3 V tolerant only, unlike the 5 V tolerant FT pins.",
+    "ref": {
+      "doc": "ds",
+      "page": 28,
+      "where": "Table 10 Legend/abbreviations used in the pinout table"
+    }
+  },
+  "notes": [
+    {
+      "text": "The ADC converts 0 to VDDA: readings are ratiometric to the analog supply, so a sensor powered from the same 3.3 V rail cancels supply drift.",
+      "ref": {
+        "doc": "ds",
+        "page": 67,
+        "where": "Table 50 ADC characteristics, VAIN"
+      }
+    },
+    {
+      "text": "Calibrate the ADC after each power-up.",
+      "ref": {
+        "doc": "ds",
+        "page": 67,
+        "where": "§6.3.16 Note"
+      }
+    }
+  ],
+  "digitalPins": {
+    "i2c": {
+      "sda": "PA10",
+      "scl": "PA9",
+      "fiveVoltTolerant": true,
+      "ref": {
+        "doc": "ds",
+        "page": 31,
+        "where": "Table 11 pin definitions, PA9 and PA10 (TSSOP20 pins 17 and 18, I/O structure FT)"
+      }
+    },
+    "timerCapture": {
+      "pin": "PA10",
+      "fn": "TIM1_CH3",
+      "fiveVoltTolerant": true,
+      "ref": {
+        "doc": "ds",
+        "page": 31,
+        "where": "Table 11 pin definitions, PA10: FT, alternate function TIM1_CH3"
+      }
+    }
+  }
+}

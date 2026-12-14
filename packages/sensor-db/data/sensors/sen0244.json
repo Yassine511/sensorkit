@@ -1,0 +1,125 @@
+{
+  "id": "sen0244",
+  "name": "Gravity analog TDS sensor",
+  "manufacturer": "DFRobot",
+  "category": "water",
+  "measurand": "Total dissolved solids",
+  "level": "module",
+  "output": {
+    "kind": "analog-voltage",
+    "ratiometric": false
+  },
+  "verification": {
+    "status": "partial",
+    "checkedOn": "2026-12-14",
+    "notes": "DFRobot wiki print (12-8-17). Module-level figures only; no output impedance or noise data."
+  },
+  "sources": {
+    "ds": {
+      "title": "Gravity: Analog TDS Sensor / Meter For Arduino, SKU SEN0244",
+      "publisher": "DFRobot",
+      "revision": "wiki print 12-8-17",
+      "url": "https://www.dfrobot.com/wiki/index.php/Gravity:_Analog_TDS_Sensor_/_Meter_For_Arduino_SKU:_SEN0244",
+      "localFile": "SEN0244.PDF",
+      "readOn": "2026-12-14"
+    }
+  },
+  "specs": {
+    "supplyVoltage": {
+      "min": 3.3,
+      "max": 5.5,
+      "unit": "V",
+      "ref": {
+        "doc": "ds",
+        "page": 2,
+        "where": "Specification, Signal Transmitter Board"
+      }
+    },
+    "outputRange": {
+      "min": 0,
+      "max": 2.3,
+      "unit": "V",
+      "ref": {
+        "doc": "ds",
+        "page": 2,
+        "where": "Specification, Signal Transmitter Board"
+      }
+    },
+    "workingCurrent": {
+      "min": 0.003,
+      "max": 0.006,
+      "unit": "A",
+      "ref": {
+        "doc": "ds",
+        "page": 2,
+        "where": "Specification, Signal Transmitter Board"
+      }
+    },
+    "tdsRange": {
+      "min": 0,
+      "max": 1000,
+      "unit": "ppm",
+      "ref": {
+        "doc": "ds",
+        "page": 2,
+        "where": "Specification, Signal Transmitter Board"
+      }
+    },
+    "accuracy": {
+      "max": 10,
+      "unit": "% FS",
+      "conditions": "25 °C",
+      "note": "± value",
+      "ref": {
+        "doc": "ds",
+        "page": 2,
+        "where": "Specification, Signal Transmitter Board"
+      }
+    },
+    "probeWaterTempMax": {
+      "max": 55,
+      "unit": "°C",
+      "ref": {
+        "doc": "ds",
+        "page": 2,
+        "where": "Attention, item 1"
+      }
+    },
+    "sampleInterval": {
+      "typ": 0.04,
+      "unit": "s",
+      "note": "Example sketch reads every 40 ms",
+      "ref": {
+        "doc": "ds",
+        "page": 5,
+        "where": "Sample Code"
+      }
+    }
+  },
+  "notes": [
+    {
+      "text": "Excitation is an AC signal, which prevents probe polarisation.",
+      "ref": {
+        "doc": "ds",
+        "page": 1,
+        "where": "Introduction"
+      }
+    },
+    {
+      "text": "Firmware in the example: median of the last 30 readings, temperature compensation V25 = V / (1 + 0.02 (T − 25)), then TDS = (133.42 V³ − 255.86 V² + 857.39 V) × 0.5.",
+      "ref": {
+        "doc": "ds",
+        "page": 5,
+        "where": "Sample Code"
+      }
+    },
+    {
+      "text": "The probe has no temperature sensor: add one (e.g. a waterproof DS18B20) for compensation.",
+      "ref": {
+        "doc": "ds",
+        "page": 7,
+        "where": "FAQ Q1"
+      }
+    }
+  ]
+}

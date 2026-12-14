@@ -1,0 +1,75 @@
+{
+  "id": "dfr0026",
+  "name": "Analog ambient light sensor",
+  "manufacturer": "DFRobot",
+  "category": "light",
+  "measurand": "Illuminance",
+  "level": "module",
+  "output": {
+    "kind": "analog-voltage",
+    "ratiometric": false
+  },
+  "verification": {
+    "status": "partial",
+    "checkedOn": "2026-12-14",
+    "notes": "DFRobot wiki print. No transfer curve: the output is uncalibrated and must be mapped to lux against a light meter (FAQ A2)."
+  },
+  "sources": {
+    "ds": {
+      "title": "DFRobot Ambient Light Sensor, SKU DFR0026",
+      "publisher": "DFRobot",
+      "revision": "wiki print (© 2008-2017)",
+      "localFile": "DFR0026.PDF",
+      "readOn": "2026-12-14"
+    }
+  },
+  "specs": {
+    "supplyVoltage": {
+      "min": 3.3,
+      "max": 5,
+      "unit": "V",
+      "ref": {
+        "doc": "ds",
+        "page": 1,
+        "where": "Specification"
+      }
+    },
+    "illuminanceRange": {
+      "min": 1,
+      "max": 6000,
+      "unit": "lx",
+      "ref": {
+        "doc": "ds",
+        "page": 1,
+        "where": "Specification"
+      }
+    },
+    "responseTime": {
+      "typ": 1.5e-05,
+      "unit": "s",
+      "ref": {
+        "doc": "ds",
+        "page": 1,
+        "where": "Specification"
+      }
+    }
+  },
+  "notes": [
+    {
+      "text": "Output is an analog voltage between 0 V and the supply; more light gives a larger reading.",
+      "ref": {
+        "doc": "ds",
+        "page": 4,
+        "where": "Result and FAQ A2"
+      }
+    },
+    {
+      "text": "Converting to lux needs a calibration against a light meter.",
+      "ref": {
+        "doc": "ds",
+        "page": 4,
+        "where": "FAQ A2"
+      }
+    }
+  ]
+}

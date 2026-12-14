@@ -1,0 +1,163 @@
+{
+  "id": "sgp30",
+  "name": "SGP30 gas sensor (TVOC, CO₂eq) on Adafruit breakout",
+  "manufacturer": "Sensirion (chip), Adafruit (breakout)",
+  "category": "gas",
+  "measurand": "TVOC and CO₂-equivalent",
+  "level": "module",
+  "output": {
+    "kind": "digital-i2c",
+    "addresses7bit": [
+      88
+    ]
+  },
+  "verification": {
+    "status": "verified",
+    "checkedOn": "2026-12-14",
+    "notes": "Chip values from the Sensirion datasheet (Version 1.0, May 2020); board values from the Adafruit guide (updated 2025-02-14). Local copies, page images checked."
+  },
+  "sources": {
+    "ds": {
+      "title": "SGP30 Datasheet, Indoor Air Quality Sensor",
+      "publisher": "Sensirion",
+      "revision": "Version 1.0 (May 2020)",
+      "localFile": "Sensirion_Gas_Sensors_Datasheet_SGP30.pdf",
+      "readOn": "2026-12-14"
+    },
+    "board": {
+      "title": "Adafruit SGP30 TVOC/eCO2 Gas Sensor guide",
+      "publisher": "Adafruit Industries",
+      "revision": "Last updated 2025-02-14",
+      "localFile": "adafruit-sgp30-gas-tvoc-eco2-mox-sensor.pdf",
+      "readOn": "2026-12-14"
+    }
+  },
+  "specs": {
+    "supplyVoltage": {
+      "min": 3,
+      "max": 5,
+      "unit": "V",
+      "conditions": "Breakout Vin (on-board 1.8 V regulator)",
+      "ref": {
+        "doc": "board",
+        "page": 7,
+        "where": "Pinouts, Vin"
+      }
+    },
+    "chipSupplyVoltage": {
+      "min": 1.62,
+      "typ": 1.8,
+      "max": 1.98,
+      "unit": "V",
+      "conditions": "VDD and VDDH",
+      "ref": {
+        "doc": "ds",
+        "page": 5,
+        "where": "Table 3 Electrical specifications"
+      }
+    },
+    "chipSupplyAbsMax": {
+      "min": -0.3,
+      "max": 2.16,
+      "unit": "V",
+      "ref": {
+        "doc": "ds",
+        "page": 6,
+        "where": "Table 5 Absolute minimum and maximum ratings"
+      }
+    },
+    "supplyCurrent": {
+      "typ": 0.0488,
+      "unit": "A",
+      "conditions": "Measurement mode, 25 °C",
+      "ref": {
+        "doc": "ds",
+        "page": 5,
+        "where": "Table 3 Electrical specifications"
+      }
+    },
+    "i2cClock": {
+      "max": 400000.0,
+      "unit": "Hz",
+      "ref": {
+        "doc": "ds",
+        "page": 7,
+        "where": "Table 6 System timing specifications, fSCL"
+      }
+    },
+    "boardPullUp": {
+      "typ": 10000,
+      "unit": "Ω",
+      "conditions": "SDA and SCL, to Vin",
+      "ref": {
+        "doc": "board",
+        "page": 7,
+        "where": "Pinouts, SCL / SDA"
+      }
+    },
+    "measurementInterval": {
+      "typ": 1,
+      "unit": "s",
+      "note": "sgp30_measure_iaq must be sent every 1 s for the baseline algorithm",
+      "ref": {
+        "doc": "ds",
+        "page": 9,
+        "where": "§6.3 Air Quality Signals"
+      }
+    },
+    "tvocRange": {
+      "min": 0,
+      "max": 60000,
+      "unit": "ppb",
+      "ref": {
+        "doc": "ds",
+        "page": 4,
+        "where": "Table 2 Air quality signal specifications"
+      }
+    },
+    "co2eqRange": {
+      "min": 400,
+      "max": 60000,
+      "unit": "ppm",
+      "ref": {
+        "doc": "ds",
+        "page": 4,
+        "where": "Table 2 Air quality signal specifications"
+      }
+    }
+  },
+  "notes": [
+    {
+      "text": "For the first 15 s after sgp30_iaq_init the sensor returns fixed values (400 ppm CO₂eq, 0 ppb TVOC).",
+      "ref": {
+        "doc": "ds",
+        "page": 9,
+        "where": "§6.3 Air Quality Signals"
+      }
+    },
+    {
+      "text": "Save the baseline regularly and restore it after power-up.",
+      "ref": {
+        "doc": "ds",
+        "page": 9,
+        "where": "Set and Get Baseline"
+      }
+    },
+    {
+      "text": "I²C address 0x58, fixed.",
+      "ref": {
+        "doc": "board",
+        "page": 8,
+        "where": "Arduino Test"
+      }
+    },
+    {
+      "text": "The breakout's 10 kΩ pull-ups go to Vin: with Vin = 5 V the bus idles at 5 V.",
+      "ref": {
+        "doc": "board",
+        "page": 7,
+        "where": "Pinouts, SCL / SDA"
+      }
+    }
+  ]
+}

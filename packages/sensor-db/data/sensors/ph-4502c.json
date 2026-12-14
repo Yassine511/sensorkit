@@ -1,0 +1,118 @@
+{
+  "id": "ph-4502c",
+  "name": "PH-4502C pH probe interface module",
+  "manufacturer": "Generic (vendor tutorial)",
+  "category": "water",
+  "measurand": "pH",
+  "level": "module",
+  "output": {
+    "kind": "analog-voltage",
+    "ratiometric": false
+  },
+  "verification": {
+    "status": "partial",
+    "checkedOn": "2026-12-14",
+    "notes": "Source is a vendor how-to, not an electrical datasheet: no output impedance, noise or tolerance figures. The slope comes from the vendor's example sketch and must be calibrated with buffer solutions."
+  },
+  "sources": {
+    "ds": {
+      "title": "How to use a PH probe and sensor (PH-4502C module)",
+      "publisher": "Vendor tutorial",
+      "revision": "undated",
+      "localFile": "PH-Sensor-4502C.pdf",
+      "readOn": "2026-12-14"
+    }
+  },
+  "specs": {
+    "supplyVoltage": {
+      "min": 5,
+      "typ": 5,
+      "max": 5,
+      "unit": "V",
+      "note": "VCC 5 V DC; no tolerance given",
+      "ref": {
+        "doc": "ds",
+        "page": 2,
+        "where": "PH Probe Sensor Pinout"
+      }
+    },
+    "outputRange": {
+      "min": 0,
+      "max": 5,
+      "unit": "V",
+      "note": "PO: pH 0 → 0 V, pH 14 → 5 V when the offset is set as described",
+      "ref": {
+        "doc": "ds",
+        "page": 2,
+        "where": "PH probe module Offset"
+      }
+    },
+    "neutralOutput": {
+      "typ": 2.5,
+      "unit": "V",
+      "conditions": "pH 7 (BNC shorted), after offset adjustment",
+      "ref": {
+        "doc": "ds",
+        "page": 2,
+        "where": "PH probe module Offset"
+      }
+    },
+    "slope": {
+      "typ": -5.7,
+      "unit": "pH/V",
+      "conditions": "Vendor sketch, 5 V Arduino reference",
+      "note": "pH = −5.70 · V + calibration",
+      "ref": {
+        "doc": "ds",
+        "page": 6,
+        "where": "PH measurement sketch"
+      }
+    },
+    "settlingTime": {
+      "min": 120,
+      "unit": "s",
+      "note": "Leave the probe at least two minutes in the liquid",
+      "ref": {
+        "doc": "ds",
+        "page": 4,
+        "where": "Connecting and calibrating the PH probe"
+      }
+    },
+    "doOutput": {
+      "typ": 3.3,
+      "unit": "V",
+      "note": "DO: 3.3 V until the pH limit is reached",
+      "ref": {
+        "doc": "ds",
+        "page": 2,
+        "where": "PH Probe Sensor Pinout"
+      }
+    }
+  },
+  "notes": [
+    {
+      "text": "Firmware in the vendor sketch: take 10 readings 30 ms apart, sort them, average the middle 6.",
+      "ref": {
+        "doc": "ds",
+        "page": 5,
+        "where": "PH measurement sketch"
+      }
+    },
+    {
+      "text": "Between 10 and 30 °C pH barely changes with temperature; from 30 to 50 °C it rises by about 0.06 pH.",
+      "ref": {
+        "doc": "ds",
+        "page": 5,
+        "where": "Probe usage, item 4"
+      }
+    },
+    {
+      "text": "Rinse the probe with distilled water between buffer solutions.",
+      "ref": {
+        "doc": "ds",
+        "page": 6,
+        "where": "A note on buffer solutions"
+      }
+    }
+  ]
+}

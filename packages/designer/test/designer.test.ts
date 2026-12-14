@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { mcuById, sensors } from '@sensorkit/sensor-db';
+import { mcuById, mcus, sensors } from '@sensorkit/sensor-db';
 import { design, runSimulation } from '../src';
 
 const esp = mcuById('esp32-s3')!;
+const stm = mcuById('stm32f030')!;
 
-describe('design() for every sensor on the ESP32-S3', () => {
+describe.each(mcus.map((m) => [m.id, m] as const))('design() for every sensor on %s', (_id, mcu) => {
   for (const s of sensors) {
     it(s.id, () => {
-      const d = design(s, esp);
+      const d = design(s, mcu);
       if (s.verification.status === 'pending') {
         expect(d.status).toBe('blocked');
         expect(d.parts).toHaveLength(0);
@@ -22,10 +23,13 @@ describe('design() for every sensor on the ESP32-S3', () => {
       // Every chain part id exists.
       const ids = new Set(d.parts.map((p) => p.id));
       for (const c of d.chain)
-        for (const k of ['partId', 'r1PartId', 'r2PartId', 'fixedPartId', 'pullUpPartId'] as const)
-          if (k in c) expect(ids.has((c as Record<string, string>)[k])).toBe(true);
+        for (const k of ['partId', 'r1PartId', 'r2PartId', 'fixedPartId', 'pullUpPartId', 'echoR1PartId', 'echoR2PartId'] as const)
+          if (k in c && (c as Record<string, string>)[k]) expect(ids.has((c as Record<string, string>)[k])).toBe(true);
       expect(d.simulation).toBeDefined();
-      console.log(`\n${s.id}: ${d.summary}\n  ${d.checks.map((c) => `[${c.level}] ${c.text}`).join('\n  ')}`);
+      // Every stage teaches something; no ESP32-only wording leaks onto another MCU.
+      for (const st of d.simulation!.stages) expect(st.teach.what.length).toBeGreaterThan(10);
+      const words = JSON.stringify([d.checks, d.parts, d.firmware, d.assumptions, d.summary]);
+      if (mcu.id !== 'esp32-s3') expect(words).not.toMatch(/ESP32|ATTEN|Wi-Fi|GPIO\d/);
     });
   }
 });
@@ -69,12 +73,54 @@ describe('specific designs', () => {
     expect(d.chain.filter((c) => c.kind === 'filter-block')).toHaveLength(2);
   });
 
+  it('HC-SR04: ESP32-S3 needs an echo divider inside V_IH…3.6 V; STM32F030 FT pins take 5 V directly', () => {
+    const e = design(by('hc-sr04'), esp);
+    const r1 = e.parts.find((p) => p.id === 'R1')!.value!;
+    const r2 = e.parts.find((p) => p.id === 'R2')!.value!;
+    const v = (5 * r2) / (r1 + r2);
+    expect(v).toBeGreaterThan(0.75 * 3.3);
+    expect(v).toBeLessThan(3.6);
+    const st = design(by('hc-sr04'), stm);
+    expect(st.parts).toHaveLength(0);
+    expect(st.summary).toContain('PA10');
+    expect(JSON.stringify(st.chain)).toContain('PA10 (TIM1_CH3)');
+    expect(st.status).not.toBe('blocked');
+  });
+
+  it('SGP30 breakout runs from 3.3 V so its 10 kΩ pull-ups to Vin stay inside the ESP32 pin limit', () => {
+    const d = design(by('sgp30'), esp);
+    expect(d.rail).toBe(3.3);
+    expect(d.checks.filter((c) => c.level === 'error')).toHaveLength(0);
+  });
+
+  it('BME280 never gets 5 V and its IIR stage matches Table 6', () => {
+    const d = design(by('bme280'), esp, { bmeIir: 4 });
+    expect(d.rail).toBe(3.3);
+    expect(d.checks.some((c) => c.text.includes('5 samples to reach 75 %'))).toBe(true);
+  });
+
+  it('DS18B20 resolution sets the quantisation step and the update rate', () => {
+    const d = design(by('ds18b20'), esp, { ds18b20Bits: 9 });
+    expect(d.summary).toContain('0.5 °C');
+    expect(d.parts[0].value).toBe(4700);
+  });
+
+  it('STM32F030 reads the LM35 ratiometrically with ±4 LSB, no attenuation wording', () => {
+    const d = design(by('lm35'), stm);
+    expect(d.adc!.setting).toBe('VDDA');
+    expect(d.firmware.join(' ')).toContain('0–VDDA');
+  });
+
+  it('pH-4502C (5 V output) gets a divider on both MCUs', () => {
+    for (const m of [esp, stm]) expect(design(by('ph-4502c'), m).parts.some((p) => p.id === 'R1')).toBe(true);
+  });
+
   it('a 3.3 V-only board cannot power the LM35', () => {
     expect(design(by('lm35'), esp, { rails: [3.3] }).status).toBe('blocked');
   });
 
   it('simulations run and the optimum is at least as good as the combined chain', () => {
-    for (const id of ['lm35', 'ad8232', 'mpu-6050', 'ntcle100e3-10k']) {
+    for (const id of ['lm35', 'ad8232', 'mpu-6050', 'ntcle100e3-10k', 'bme280', 'sgp30', 'ds18b20', 'hc-sr04', 'ph-4502c', 'sen0244', 'dfr0026']) {
       const t0 = performance.now();
       const r = runSimulation(design(by(id), esp).simulation!);
       const ms = performance.now() - t0;

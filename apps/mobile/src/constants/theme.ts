@@ -125,3 +125,5 @@ export const BottomTabInset = Platform.select({ android: 80 }) ?? 0;
 /** Space under the floating web nav bar. */
 export const WebTopInset = 88;
 export const MaxContentWidth = 760;
+/** Grids and two-column pages on tablets. */
+export const MaxWideWidth = 1240;

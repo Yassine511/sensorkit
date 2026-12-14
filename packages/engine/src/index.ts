@@ -9,3 +9,4 @@ export * from './optimize';
 export * from './filters/analog';
 export * from './filters/discrete';
 export * from './filters/realize';
+export * from './processors';

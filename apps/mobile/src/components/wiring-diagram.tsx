@@ -37,6 +37,8 @@ const WIDTH: Record<ChainElement['kind'], number> = {
   'filter-block': 156,
   'mcu-pin': 148,
   'i2c-bus': 164,
+  'onewire-bus': 132,
+  'pulse-io': 168,
 };
 
 interface Props {
@@ -44,9 +46,11 @@ interface Props {
   parts: Part[];
   selected: string | null;
   onSelect: (id: string) => void;
+  /** Label on the MCU chip. */
+  mcuName: string;
 }
 
-export function WiringDiagram({ chain, parts, selected, onSelect }: Props) {
+export function WiringDiagram({ chain, parts, selected, onSelect, mcuName }: Props) {
   const theme = useTheme();
   const [viewW, setViewW] = useState(0);
   const [fades, setFades] = useState({ l: false, r: true });
@@ -72,6 +76,7 @@ export function WiringDiagram({ chain, parts, selected, onSelect }: Props) {
     const xm = xs[i] + WIDTH[c.kind] / 2;
     if (c.kind === 'sensor' || c.kind === 'bypass' || (c.kind === 'resistive-divider')) return [xm];
     if (c.kind === 'i2c-bus') return [xs[i] + 112];
+    if (c.kind === 'onewire-bus') return [xm];
     return [];
   });
   const railEnd = railTaps.length ? Math.max(...railTaps) : mcuIdx >= 0 ? xs[mcuIdx] + 8 : width - RIGHT;
@@ -88,12 +93,18 @@ export function WiringDiagram({ chain, parts, selected, onSelect }: Props) {
     switch (c.kind) {
       case 'sensor': {
         const bus = cols.some((e) => e.kind === 'i2c-bus');
+        const pulse = cols.some((e) => e.kind === 'pulse-io');
         const pins = bus
           ? [
               { side: 'right' as const, label: 'SDA', dy: -14 },
               { side: 'right' as const, label: 'SCL', dy: 14 },
             ]
-          : [{ side: 'right' as const, label: c.pin, dy: 0 }];
+          : pulse
+            ? [
+                { side: 'right' as const, label: 'TRIG', dy: -14 },
+                { side: 'right' as const, label: 'ECHO', dy: 14 },
+              ]
+            : [{ side: 'right' as const, label: c.pin, dy: 0 }];
         els.push(
           k.wire(`s${i}r`, [[xm, Y_RAIL], [xm, Y_SIG - 44]], 'rail'),
           k.wire(`s${i}g`, [[xm, Y_SIG + 44], [xm, Y_GND]], 'gnd'),
@@ -173,6 +184,31 @@ export function WiringDiagram({ chain, parts, selected, onSelect }: Props) {
         );
         break;
       }
+      case 'onewire-bus': {
+        els.push(
+          k.wire(`w${i}`, [[x0, Y_SIG], [x1, Y_SIG]]),
+          k.netTag(`w${i}t`, x0 + 6, Y_SIG - 6, 'DQ'),
+          k.resV(c.pullUpPartId, xm, Y_RAIL, Y_SIG, 'rail'),
+          k.dot(`w${i}d`, xm, Y_SIG),
+          k.dot(`w${i}r`, xm, Y_RAIL, 'rail'),
+        );
+        break;
+      }
+      case 'pulse-io': {
+        const yT = Y_SIG - 14;
+        const yE = Y_SIG + 14;
+        els.push(k.wire(`p${i}t`, [[x0, yT], [x1, yT]]), k.netTag(`p${i}tt`, x0 + 6, yT - 6, 'TRIG'));
+        if (c.echoR1PartId && c.echoR2PartId)
+          els.push(
+            k.resH(c.echoR1PartId, x0, xm + 24, yE),
+            k.wire(`p${i}e`, [[xm + 24, yE], [x1, yE]]),
+            k.resV(c.echoR2PartId, xm + 24, yE, Y_GND, 'gnd'),
+            k.dot(`p${i}d`, xm + 24, yE),
+            k.dot(`p${i}g`, xm + 24, Y_GND, 'gnd'),
+          );
+        else els.push(k.wire(`p${i}e`, [[x0, yE], [x1, yE]]), k.netTag(`p${i}te`, x0 + 6, yE + 18, 'ECHO'));
+        break;
+      }
       case 'mcu-pin': {
         const pins =
           c.fn === 'i2c'
@@ -180,11 +216,18 @@ export function WiringDiagram({ chain, parts, selected, onSelect }: Props) {
                 { side: 'left' as const, label: 'SDA', dy: -14 },
                 { side: 'left' as const, label: 'SCL', dy: 14 },
               ]
-            : [{ side: 'left' as const, label: c.label.split(' (')[0].split(' ').slice(0, 2).join(' '), dy: 0 }];
+            : c.fn === 'gpio'
+              ? [
+                  { side: 'left' as const, label: 'TRIG', dy: -14 },
+                  { side: 'left' as const, label: 'ECHO', dy: 14 },
+                ]
+              : c.fn === 'onewire'
+                ? [{ side: 'left' as const, label: 'GPIO', dy: 0 }]
+                : [{ side: 'left' as const, label: c.label.split(' (')[0].split(' ').slice(0, 2).join(' '), dy: 0 }];
         els.push(
           k.wire(`m${i}g`, [[xm, Y_SIG + 50], [xm, Y_GND]], 'gnd'),
           ...pins.map((p, j) => k.wire(`m${i}i${j}`, [[x0, Y_SIG + (p.dy ?? 0)], [x0 + 14, Y_SIG + (p.dy ?? 0)]])),
-          k.chip(`m${i}`, x0 + 14, Y_SIG - 50, w - 28, 100, 'ESP32-S3', 'MCU', pins),
+          k.chip(`m${i}`, x0 + 14, Y_SIG - 50, w - 28, 100, mcuName.replace(/^STM32/, 'STM32').split(' ')[0], 'MCU', pins),
         );
         break;
       }

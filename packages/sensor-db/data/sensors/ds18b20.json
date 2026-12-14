@@ -1,0 +1,206 @@
+{
+  "id": "ds18b20",
+  "name": "DS18B20 1-Wire digital thermometer",
+  "manufacturer": "Maxim Integrated (Analog Devices)",
+  "category": "temperature",
+  "measurand": "Temperature",
+  "level": "ic",
+  "output": {
+    "kind": "digital-1wire"
+  },
+  "verification": {
+    "status": "verified",
+    "checkedOn": "2026-12-14",
+    "notes": "Read from the local copy DS18B20.pdf (19-7487 Rev 6, 7/19), page images checked. Waterproof probe versions contain the same IC."
+  },
+  "sources": {
+    "ds": {
+      "title": "DS18B20 Programmable Resolution 1-Wire Digital Thermometer",
+      "publisher": "Maxim Integrated",
+      "docNumber": "19-7487",
+      "revision": "Rev 6 (7/19)",
+      "localFile": "DS18B20.pdf",
+      "readOn": "2026-12-14"
+    }
+  },
+  "specs": {
+    "supplyVoltage": {
+      "min": 3.0,
+      "max": 5.5,
+      "unit": "V",
+      "conditions": "Local power",
+      "ref": {
+        "doc": "ds",
+        "page": 2,
+        "where": "DC Electrical Characteristics, VDD"
+      }
+    },
+    "pinVoltageAbsMax": {
+      "min": -0.5,
+      "max": 6.0,
+      "unit": "V",
+      "conditions": "Any pin relative to ground",
+      "ref": {
+        "doc": "ds",
+        "page": 2,
+        "where": "Absolute Maximum Ratings"
+      }
+    },
+    "operatingTemperature": {
+      "min": -55,
+      "max": 125,
+      "unit": "°C",
+      "ref": {
+        "doc": "ds",
+        "page": 2,
+        "where": "Absolute Maximum Ratings"
+      }
+    },
+    "accuracy": {
+      "max": 0.5,
+      "unit": "°C",
+      "conditions": "−10 °C to +85 °C",
+      "note": "± value, 3-sigma",
+      "ref": {
+        "doc": "ds",
+        "page": 2,
+        "where": "DC Electrical Characteristics, tERR"
+      }
+    },
+    "accuracyFullRange": {
+      "max": 2,
+      "unit": "°C",
+      "conditions": "−55 °C to +125 °C",
+      "note": "± value, 3-sigma",
+      "ref": {
+        "doc": "ds",
+        "page": 2,
+        "where": "DC Electrical Characteristics, tERR"
+      }
+    },
+    "vihLocal": {
+      "min": 2.2,
+      "unit": "V",
+      "conditions": "Local power",
+      "note": "Max: the lower of 5.5 V or VDD + 0.3 V",
+      "ref": {
+        "doc": "ds",
+        "page": 2,
+        "where": "DC Electrical Characteristics, VIH"
+      }
+    },
+    "vil": {
+      "min": -0.3,
+      "max": 0.8,
+      "unit": "V",
+      "ref": {
+        "doc": "ds",
+        "page": 2,
+        "where": "DC Electrical Characteristics, VIL"
+      }
+    },
+    "activeCurrent": {
+      "typ": 0.001,
+      "max": 0.0015,
+      "unit": "A",
+      "conditions": "VDD = 5 V, during conversion",
+      "ref": {
+        "doc": "ds",
+        "page": 2,
+        "where": "DC Electrical Characteristics, IDD"
+      }
+    },
+    "conversionTime12bit": {
+      "max": 0.75,
+      "unit": "s",
+      "conditions": "12-bit resolution",
+      "ref": {
+        "doc": "ds",
+        "page": 3,
+        "where": "AC Electrical Characteristics, tCONV"
+      }
+    },
+    "resolution12bit": {
+      "typ": 0.0625,
+      "unit": "°C",
+      "conditions": "12-bit (power-up default)",
+      "ref": {
+        "doc": "ds",
+        "page": 5,
+        "where": "Overview, resolution"
+      }
+    }
+  },
+  "tables": {
+    "resolution": {
+      "columns": [
+        "bits",
+        "stepC",
+        "tconvMs"
+      ],
+      "rows": [
+        [
+          9,
+          0.5,
+          93.75
+        ],
+        [
+          10,
+          0.25,
+          187.5
+        ],
+        [
+          11,
+          0.125,
+          375
+        ],
+        [
+          12,
+          0.0625,
+          750
+        ]
+      ],
+      "ref": {
+        "doc": "ds",
+        "page": 3,
+        "where": "AC Electrical Characteristics, tCONV; steps from p. 5"
+      }
+    }
+  },
+  "referenceCircuits": [
+    {
+      "name": "External supply (local power)",
+      "description": "VDD from the supply, DQ to the MCU with a 4.7 kΩ pull-up to VPU.",
+      "components": [
+        {
+          "ref": "Rpu",
+          "value": 4700,
+          "unit": "Ω"
+        }
+      ],
+      "ref": {
+        "doc": "ds",
+        "page": 7,
+        "where": "Figure 7 Powering the DS18B20 with an External Supply"
+      }
+    }
+  ],
+  "notes": [
+    {
+      "text": "Parasite power is not recommended above +100 °C.",
+      "ref": {
+        "doc": "ds",
+        "page": 7,
+        "where": "Powering the DS18B20"
+      }
+    },
+    {
+      "text": "Each device has a unique 64-bit ROM code, so many sensors can share one DQ line.",
+      "ref": {
+        "doc": "ds",
+        "page": 1,
+        "where": "Benefits and Features"
+      }
+    }
+  ]
+}

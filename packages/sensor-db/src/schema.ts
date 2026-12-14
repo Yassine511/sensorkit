@@ -37,14 +37,16 @@ export const Source = z.object({
   publisher: z.string(),
   docNumber: z.string().optional(),
   revision: z.string(),
-  /** Canonical manufacturer URL. */
-  url: z.string().url(),
+  /** Canonical manufacturer URL. Omitted only when the document prints none (then `localFile` names the copy read). */
+  url: z.string().url().optional(),
+  /** File name of the copy that was read, when there is no canonical URL (e.g. a vendor tutorial print). */
+  localFile: z.string().optional(),
   /** If the copy actually read came from elsewhere (mirror), where. */
   readFrom: z.string().url().optional(),
   readOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   /** Known newer revision exists that has not been checked yet. */
   supersededCheck: z.string().optional(),
-});
+}).refine((s) => s.url !== undefined || s.localFile !== undefined, { message: 'A source needs a url or a localFile' });
 
 export const Component = z.object({
   ref: z.string(),
@@ -64,6 +66,10 @@ export const Output = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('resistive') }),
   z.object({ kind: z.literal('analog-biopotential'), referencedTo: z.string() }),
   z.object({ kind: z.literal('digital-i2c'), addresses7bit: z.array(z.number().int()) }),
+  /** Maxim/Analog Devices 1-Wire: one open-drain data line with a pull-up. */
+  z.object({ kind: z.literal('digital-1wire') }),
+  /** Trigger in, echo pulse out (pulse width encodes the measurement). Echo high level equals the module supply. */
+  z.object({ kind: z.literal('digital-pulse') }),
 ]);
 
 export const Sensor = z
@@ -71,7 +77,7 @@ export const Sensor = z
     id: z.string().regex(/^[a-z0-9-]+$/),
     name: z.string(),
     manufacturer: z.string(),
-    category: z.enum(['temperature', 'force', 'distance', 'motion', 'biopotential', 'optical-bio']),
+    category: z.enum(['temperature', 'force', 'distance', 'motion', 'biopotential', 'optical-bio', 'environment', 'gas', 'water', 'light']),
     measurand: z.string(),
     /** IC vs. module: a breakout board adds regulators, pull-ups and filters that change the advice. */
     level: z.enum(['component', 'ic', 'module']),
@@ -127,6 +133,8 @@ export const AdcRange = z.object({
   vMax: z.number(),
   /** ± total error after calibration (V). */
   totalError: z.number().nonnegative(),
+  /** True when the range tracks the analog supply (e.g. STM32 0…VDDA): a sensor on the same rail cancels supply drift. */
+  ratiometric: z.boolean().default(false),
   ref: SourceRef,
 });
 
@@ -140,12 +148,24 @@ export const Mcu = z
       checkedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
       notes: z.string().optional(),
     }),
+    /** Words the UI uses for this family, e.g. what an ADC range setting is called. */
+    family: z.object({ adcSettingName: z.string(), supplyNote: z.string().optional() }),
     sources: z.record(z.string(), Source),
     /** Required keys are checked below. Ratios of VDD use unit "×VDD". */
     specs: z.record(z.string(), Spec),
     adcRanges: z.array(AdcRange).min(1),
-    /** GPIO numbers usable as ADC inputs, with any restriction. */
-    adcPins: z.array(z.object({ gpio: z.number().int(), channel: z.string(), restriction: z.string().optional(), ref: SourceRef })),
+    /** Pins usable as ADC inputs (vendor names: GPIO1, PA0…), with any restriction. */
+    adcPins: z.array(z.object({ pin: z.string(), channel: z.string(), restriction: z.string().optional(), ref: SourceRef })).min(1),
+    /** One sourced sentence on choosing an ADC pin on this MCU. */
+    adcPinAdvice: z.object({ text: z.string(), ref: SourceRef }).optional(),
+    /** Named digital pins for buses and timers, when the MCU's pin matters (e.g. only some pins are 5 V tolerant). */
+    digitalPins: z
+      .object({
+        i2c: z.object({ sda: z.string(), scl: z.string(), fiveVoltTolerant: z.boolean(), ref: SourceRef }).optional(),
+        /** A timer input-capture pin, for measuring pulse widths. */
+        timerCapture: z.object({ pin: z.string(), fn: z.string(), fiveVoltTolerant: z.boolean(), ref: SourceRef }).optional(),
+      })
+      .default({}),
     notes: z.array(z.object({ text: z.string(), ref: SourceRef.optional() })).default([]),
   })
   .superRefine((m, ctx) => {
@@ -154,6 +174,9 @@ export const Mcu = z
       ...Object.entries(m.specs).map(([k, s]) => [['specs', k], s.ref] as const),
       ...m.adcRanges.map((r, i) => [['adcRanges', i], r.ref] as const),
       ...m.adcPins.map((p, i) => [['adcPins', i], p.ref] as const),
+      ...(m.adcPinAdvice ? [[['adcPinAdvice'], m.adcPinAdvice.ref] as const] : []),
+      ...(m.digitalPins.i2c ? [[['digitalPins', 'i2c'], m.digitalPins.i2c.ref] as const] : []),
+      ...(m.digitalPins.timerCapture ? [[['digitalPins', 'timerCapture'], m.digitalPins.timerCapture.ref] as const] : []),
     ];
     for (const [path, ref] of refs)
       if (!docs.has(ref.doc)) ctx.addIssue({ code: 'custom', path: [...path], message: `Unknown source "${ref.doc}"` });

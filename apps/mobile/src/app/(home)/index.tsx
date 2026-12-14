@@ -1,20 +1,24 @@
-import { sensors, type Sensor } from '@sensorkit/sensor-db';
+import { mcuById, sensors, type Sensor } from '@sensorkit/sensor-db';
 import { router } from 'expo-router';
 import Head from 'expo-router/head';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
-import { Badge, categoryOf, Chip, ChipRow, Icon, Icons, IconTile, PressableScale, VERIFICATION } from '@/components/ui';
-import { BottomTabInset, MaxContentWidth, Radius, Shadow, Spacing, WebTopInset } from '@/constants/theme';
+import { SensorThumb } from '@/components/sensor-thumb';
+import { Badge, categoryOf, Chip, ChipRow, Icon, Icons, PressableScale, VERIFICATION } from '@/components/ui';
+import { BottomTabInset, MaxWideWidth, Radius, Shadow, Spacing, WebTopInset } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useSettings } from '@/state/settings';
 
 const OUTPUT_LABEL: Record<Sensor['output']['kind'], string> = {
   'analog-voltage': 'Analog',
   resistive: 'Resistive',
   'analog-biopotential': 'Biopotential',
   'digital-i2c': 'I²C',
+  'digital-1wire': '1-Wire',
+  'digital-pulse': 'Pulse',
 };
 
 const trim = (x: number) => String(Number(x.toPrecision(3)));
@@ -26,36 +30,30 @@ function supplyRange(s: Sensor) {
   return one === undefined ? null : `${trim(one)} ${v.unit}`;
 }
 
-function SensorRow({ s }: { s: Sensor }) {
+function SensorCard({ s, width }: { s: Sensor; width: number }) {
   const theme = useTheme();
   const cat = categoryOf(s.category);
   const status = VERIFICATION[s.verification.status];
   const supply = supplyRange(s);
-  const specs = Object.keys(s.specs).length;
   return (
     <PressableScale
       onPress={() => router.push(`/sensor/${s.id}`)}
       accessibilityRole="link"
-      accessibilityLabel={`${s.name}, ${s.manufacturer}. ${cat.label}, ${OUTPUT_LABEL[s.output.kind]} output. ${status.long}.`}
+      accessibilityLabel={`${s.name}, ${s.manufacturer}. ${cat.label}, ${OUTPUT_LABEL[s.output.kind]} output${supply ? `, ${supply}` : ''}. ${status.long}.`}
       scaleTo={0.98}
-      style={[styles.row, { backgroundColor: theme.surface, borderColor: theme.border, boxShadow: Shadow.card }]}>
-      <IconTile icon={cat.icon} />
-      <View style={styles.rowBody}>
-        <View style={styles.rowTitle}>
-          <ThemedText type="headline" numberOfLines={2} style={{ flexShrink: 1 }}>
-            {s.name}
-          </ThemedText>
-        </View>
+      style={[styles.card, { width, backgroundColor: theme.surface, borderColor: theme.border, boxShadow: Shadow.card }]}>
+      <SensorThumb sensor={s} tag={supply ?? undefined} rounded={0} />
+      <View style={styles.cardBody}>
+        <ThemedText type="headline" numberOfLines={2} style={{ fontSize: 15, lineHeight: 20 }}>
+          {s.name}
+        </ThemedText>
         <ThemedText type="footnote" themeColor="textSecondary" numberOfLines={1}>
           {s.manufacturer} · {OUTPUT_LABEL[s.output.kind]}
-          {supply ? ` · ${supply}` : ''}
         </ThemedText>
         <View style={styles.rowMeta}>
-          <Badge label={status.label} tone={status.tone} icon={status.icon} />
-          {specs > 0 && <Badge label={`${specs} sourced specs`} icon={Icons.doc} />}
+          <Badge label={status.label.replace('Partially verified', 'Partial')} tone={status.tone} icon={status.icon} />
         </View>
       </View>
-      <Icon name={Icons.chevron} size={14} color={theme.textTertiary} />
     </PressableScale>
   );
 }
@@ -63,6 +61,8 @@ function SensorRow({ s }: { s: Sensor }) {
 export default function SensorsScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const { width: winW } = useWindowDimensions();
+  const mcu = mcuById(useSettings().settings.mcuId);
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
@@ -76,6 +76,11 @@ export default function SensorsScreen() {
       return terms.every((t) => hay.includes(t));
     });
   }, [q, cat]);
+
+  // 2 columns on phones, 3 on small tablets, 4 on large tablets and desktop
+  const contentW = Math.min(winW, MaxWideWidth) - Spacing.three * 2;
+  const cols = contentW >= 1000 ? 4 : contentW >= 640 ? 3 : 2;
+  const cardW = Math.floor((contentW - Spacing.three * (cols - 1)) / cols);
 
   const top = process.env.EXPO_OS === 'web' ? WebTopInset : process.env.EXPO_OS === 'ios' ? Spacing.two : insets.top + Spacing.three;
 
@@ -94,7 +99,7 @@ export default function SensorsScreen() {
           Sensors
         </ThemedText>
         <ThemedText type="callout" themeColor="textSecondary">
-          Wiring, dividers and filters for the ESP32-S3. Every number links to a datasheet page.
+          Wiring, dividers and filters for the {mcu?.name ?? 'ESP32-S3'}. Every number links to a datasheet page.
         </ThemedText>
       </View>
 
@@ -143,9 +148,9 @@ export default function SensorsScreen() {
         {list.length === sensors.length ? `${list.length} sensors` : `${list.length} of ${sensors.length} sensors`}
       </ThemedText>
 
-      <View style={styles.list}>
+      <View style={styles.grid}>
         {list.map((s) => (
-          <SensorRow key={s.id} s={s} />
+          <SensorCard key={s.id} s={s} width={cardW} />
         ))}
         {list.length === 0 && (
           <View style={[styles.empty, { borderColor: theme.border }]}>
@@ -176,7 +181,7 @@ const styles = StyleSheet.create({
     paddingBottom: BottomTabInset + Spacing.five,
     gap: Spacing.three,
     width: '100%',
-    maxWidth: MaxContentWidth,
+    maxWidth: MaxWideWidth,
     alignSelf: 'center',
   },
   header: { gap: Spacing.one, paddingTop: Spacing.two },
@@ -194,20 +199,12 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, fontSize: 16, paddingVertical: 12 },
   clear: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   count: { marginBottom: -Spacing.two, paddingHorizontal: Spacing.one },
-  list: { gap: Spacing.two },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    padding: 14,
-    borderRadius: Radius.card,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  rowBody: { flex: 1, minWidth: 0, gap: 4 },
-  rowTitle: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  rowMeta: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },
+  card: { borderRadius: Radius.card - 4, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  cardBody: { padding: 12, gap: 3, flex: 1 },
+  rowMeta: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 'auto', paddingTop: 6 },
   empty: {
+    width: '100%',
     alignItems: 'center',
     gap: Spacing.two,
     paddingVertical: Spacing.five,

@@ -1,5 +1,6 @@
 import { Platform, StyleSheet, Text, type TextProps } from 'react-native';
 
+import { richParts } from '@/components/math-text';
 import { Fonts, ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -28,12 +29,35 @@ export type TextType =
 export type ThemedTextProps = TextProps & {
   type?: TextType;
   themeColor?: ThemeColor;
+  /** Render notation in a string child: V_IH → V with subscript IH, " / " → "÷", § → Section. */
+  rich?: boolean;
 };
 
-export function ThemedText({ style, type = 'body', themeColor, ...rest }: ThemedTextProps) {
+export function ThemedText({ style, type = 'body', themeColor, rich, children, ...rest }: ThemedTextProps) {
   const theme = useTheme();
   const color = theme[themeColor ?? (type === 'linkPrimary' ? 'accent' : 'text')];
-  return <Text style={[{ color }, styles[type], style]} {...rest} />;
+  const base = styles[type];
+  if (rich && typeof children === 'string') {
+    const size = ((StyleSheet.flatten(style)?.fontSize ?? base.fontSize) as number) * 0.74;
+    return (
+      <Text style={[{ color }, base, style]} {...rest}>
+        {richParts(children).map((p, i) =>
+          p.sub ? (
+            <Text key={i} style={{ fontSize: size, ...({ verticalAlign: 'sub' } as object) }}>
+              {p.t}
+            </Text>
+          ) : (
+            p.t
+          ),
+        )}
+      </Text>
+    );
+  }
+  return (
+    <Text style={[{ color }, base, style]} {...rest}>
+      {children}
+    </Text>
+  );
 }
 
 const mono = { fontFamily: Fonts.mono, fontVariant: ['tabular-nums' as const] };

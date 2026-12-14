@@ -1,0 +1,249 @@
+{
+  "id": "bme280",
+  "name": "BME280 humidity, pressure and temperature sensor",
+  "manufacturer": "Bosch Sensortec",
+  "category": "environment",
+  "measurand": "Pressure, humidity, temperature",
+  "level": "ic",
+  "output": {
+    "kind": "digital-i2c",
+    "addresses7bit": [
+      118,
+      119
+    ]
+  },
+  "verification": {
+    "status": "verified",
+    "checkedOn": "2026-12-14",
+    "notes": "Read from the local copy BME-280.pdf, page images checked. The cover says revision 1.24; page footers carry BST-BME280-DS001-23 Revision 1.23. Breakout boards add a regulator and pull-ups: check your board."
+  },
+  "sources": {
+    "ds": {
+      "title": "BME280 Combined humidity and pressure sensor, Data sheet",
+      "publisher": "Bosch Sensortec",
+      "docNumber": "BST-BME280-DS001-24",
+      "revision": "1.24",
+      "localFile": "BME-280.pdf",
+      "readOn": "2026-12-14"
+    }
+  },
+  "specs": {
+    "supplyVoltage": {
+      "min": 1.71,
+      "typ": 1.8,
+      "max": 3.6,
+      "unit": "V",
+      "conditions": "VDD, ripple max. 50 mVpp",
+      "ref": {
+        "doc": "ds",
+        "page": 8,
+        "where": "Table 1 Electrical parameter specification"
+      }
+    },
+    "interfaceVoltage": {
+      "min": 1.2,
+      "typ": 1.8,
+      "max": 3.6,
+      "unit": "V",
+      "conditions": "VDDIO, I/O domain",
+      "ref": {
+        "doc": "ds",
+        "page": 8,
+        "where": "Table 1 Electrical parameter specification"
+      }
+    },
+    "supplyVoltageAbsMax": {
+      "min": -0.3,
+      "max": 4.25,
+      "unit": "V",
+      "conditions": "VDD and VDDIO pin",
+      "ref": {
+        "doc": "ds",
+        "page": 13,
+        "where": "Table 5 Absolute maximum ratings"
+      }
+    },
+    "operatingTemperature": {
+      "min": -40,
+      "max": 85,
+      "unit": "°C",
+      "ref": {
+        "doc": "ds",
+        "page": 10,
+        "where": "Table 3 Pressure parameter specification"
+      }
+    },
+    "pressureAccuracy": {
+      "max": 100,
+      "unit": "Pa",
+      "conditions": "300…1100 hPa, 0…65 °C",
+      "note": "± value (±1.0 hPa)",
+      "ref": {
+        "doc": "ds",
+        "page": 11,
+        "where": "Table 3, Absolute accuracy pressure"
+      }
+    },
+    "temperatureAccuracy": {
+      "max": 0.5,
+      "unit": "°C",
+      "conditions": "0…65 °C",
+      "note": "± value",
+      "ref": {
+        "doc": "ds",
+        "page": 12,
+        "where": "Table 4, Absolute accuracy temperature"
+      }
+    },
+    "humidityAccuracy": {
+      "max": 3,
+      "unit": "%RH",
+      "conditions": "20…80 %RH, 25 °C, including hysteresis",
+      "note": "± value",
+      "ref": {
+        "doc": "ds",
+        "page": 9,
+        "where": "Table 2, Absolute accuracy humidity"
+      }
+    },
+    "pressureNoiseUnfiltered": {
+      "typ": 3.3,
+      "unit": "Pa",
+      "conditions": "Forced mode, oversampling ×1, IIR filter off",
+      "note": "RMS (30 cm altitude)",
+      "ref": {
+        "doc": "ds",
+        "page": 19,
+        "where": "Table 7 Settings and performance for weather monitoring"
+      }
+    },
+    "pressureNoiseFiltered": {
+      "typ": 0.2,
+      "unit": "Pa",
+      "conditions": "Normal mode, oversampling ×16, IIR coefficient 16, ODR 25 Hz",
+      "note": "RMS (1.7 cm altitude)",
+      "ref": {
+        "doc": "ds",
+        "page": 20,
+        "where": "Table 9 Settings and performance for indoor navigation"
+      }
+    },
+    "indoorNavOdr": {
+      "typ": 25,
+      "unit": "Hz",
+      "conditions": "Indoor-navigation settings",
+      "ref": {
+        "doc": "ds",
+        "page": 20,
+        "where": "Table 9 Settings and performance for indoor navigation"
+      }
+    },
+    "indoorNavBandwidth": {
+      "typ": 0.53,
+      "unit": "Hz",
+      "conditions": "IIR coefficient 16 at 25 Hz ODR",
+      "ref": {
+        "doc": "ds",
+        "page": 20,
+        "where": "Table 9 Settings and performance for indoor navigation"
+      }
+    },
+    "i2cClock": {
+      "max": 3400000.0,
+      "unit": "Hz",
+      "note": "I²C high-speed mode",
+      "ref": {
+        "doc": "ds",
+        "page": 2,
+        "where": "Key features, Digital interface"
+      }
+    },
+    "vihFraction": {
+      "min": 0.8,
+      "unit": "×VDDIO",
+      "ref": {
+        "doc": "ds",
+        "page": 35,
+        "where": "Table 32 interface parameters, Vih_si"
+      }
+    },
+    "vilFraction": {
+      "max": 0.2,
+      "unit": "×VDDIO",
+      "ref": {
+        "doc": "ds",
+        "page": 35,
+        "where": "Table 32 interface parameters, Vil_si"
+      }
+    }
+  },
+  "tables": {
+    "iir": {
+      "columns": [
+        "coefficient",
+        "samplesTo75pct"
+      ],
+      "rows": [
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          8,
+          11
+        ],
+        [
+          16,
+          22
+        ]
+      ],
+      "ref": {
+        "doc": "ds",
+        "page": 18,
+        "where": "Table 6 filter settings (coefficient 1 = filter off)"
+      }
+    }
+  },
+  "notes": [
+    {
+      "text": "IIR filter: data_filtered = (data_filtered_old · (filter_coefficient − 1) + data_ADC) / filter_coefficient.",
+      "ref": {
+        "doc": "ds",
+        "page": 18,
+        "where": "§3.4.4 IIR filter"
+      }
+    },
+    {
+      "text": "The sensor samples, it does not run continuously: disturbances above half the output data rate alias. Door and window disturbances stay below 5 Hz, so 10 Hz ODR obeys Nyquist.",
+      "ref": {
+        "doc": "ds",
+        "page": 18,
+        "where": "§3.4.4, footnote 10"
+      }
+    },
+    {
+      "text": "I²C address 0x76 with SDO to GND, 0x77 with SDO to VDDIO.",
+      "ref": {
+        "doc": "ds",
+        "page": 32,
+        "where": "§6.2 I²C Interface"
+      }
+    },
+    {
+      "text": "Interface pins must stay within −0.3 V to VDDIO + 0.3 V: never pull SDA/SCL above the sensor's own VDDIO.",
+      "ref": {
+        "doc": "ds",
+        "page": 13,
+        "where": "Table 5 Absolute maximum ratings"
+      }
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import type { SSection } from '@sensorkit/engine';
+import type { SSection, Step } from '@sensorkit/engine';
 import type { Mcu, Sensor } from '@sensorkit/sensor-db';
 
 export interface SourceLink {
@@ -23,6 +23,7 @@ export interface Part {
   role: string;
   /** Plain-language reason plus the formula that sized it. */
   why: string;
+  /** Mini-TeX: \frac{a}{b}, x_{sub}, x^{sup}, \sqrt{x}. Symbolic form first, then numbers. */
   formula?: string;
   ref?: SourceLink;
 }
@@ -39,15 +40,32 @@ export type ChainElement =
   | { kind: 'onboard-filter'; label: string }
   /** A filter the user builds from listed parts (drawn as a block; tap a part id). */
   | { kind: 'filter-block'; label: string; partIds: string[] }
-  | { kind: 'mcu-pin'; label: string; fn: 'adc' | 'i2c' }
-  | { kind: 'i2c-bus'; label: string; pullUpRail: number | null; shifter: boolean; pullUpPartId: string };
+  | { kind: 'mcu-pin'; label: string; fn: 'adc' | 'i2c' | 'onewire' | 'gpio' }
+  | { kind: 'i2c-bus'; label: string; pullUpRail: number | null; shifter: boolean; pullUpPartId: string }
+  /** One open-drain data line with a pull-up to `rail`. */
+  | { kind: 'onewire-bus'; pullUpPartId: string; rail: number }
+  /** Trigger output from the MCU, echo back through an optional divider. */
+  | { kind: 'pulse-io'; echoR1PartId?: string; echoR2PartId?: string };
+
+/** What a stage teaches: plain words plus the formula behind it (mini-TeX, see Part.formula). */
+export interface Teach {
+  /** One sentence: what this stage does to the signal. */
+  what: string;
+  /** Why it is in the chain / what it costs. */
+  why: string;
+  formula?: string;
+}
 
 export interface SimStage {
   id: string;
   label: string;
-  sections: SSection[];
+  /** Analog sections and/or sample-domain processors, applied in order. */
+  steps: Step[];
   /** true for filtering that happens inside the sensor/module (not user hardware). */
   onboard?: boolean;
+  /** true for firmware filtering on the MCU. */
+  firmware?: boolean;
+  teach: Teach;
 }
 
 export interface Simulation {
@@ -59,12 +77,20 @@ export interface Simulation {
   build: () => { clean: Float64Array; noisy: Float64Array };
   stages: SimStage[];
   /** Filter family swept for the "optimal" curve. */
-  sweep: { label: string; params: Record<string, number>; sections: SSection[] }[];
+  sweep: { label: string; params: Record<string, number>; steps: Step[] }[];
   bandHz: number;
+  /** What the clean signal represents and what the noise is made of (one short paragraph). */
+  scenario: string;
+  /** Largest pure delay forgiven when scoring (default 0.1 s); slow firmware filters need more. */
+  maxLagSec?: number;
 }
 
 export interface DesignOptions {
   mainsHz: 50 | 60;
+  /** Bosch IIR coefficient for the BME280 (1 = off). */
+  bmeIir?: 1 | 2 | 4 | 8 | 16;
+  /** DS18B20 resolution in bits. */
+  ds18b20Bits?: 9 | 10 | 11 | 12;
   /** Rails available on the board, e.g. [3.3, 5] for an ESP32-S3 devkit on USB. */
   rails: number[];
   /** ADC sample rate the firmware will use. */
@@ -98,4 +124,4 @@ export interface Design {
   firmware: string[];
 }
 
-export type { Mcu, Sensor };
+export type { Mcu, Sensor, SSection, Step };

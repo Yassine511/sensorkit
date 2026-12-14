@@ -26,6 +26,12 @@ describe('sensor database', () => {
     expect(Sensor.safeParse(bad).success).toBe(false);
   });
 
+  it('rejects a source with neither url nor local file', () => {
+    const bad = JSON.parse(readFileSync(join(dir, 'lm35.json'), 'utf8'));
+    delete bad.sources.ds.url;
+    expect(Sensor.safeParse(bad).success).toBe(false);
+  });
+
   it('rejects numbers on a pending sensor', () => {
     const bad = JSON.parse(readFileSync(join(dir, 'adxl335.json'), 'utf8'));
     bad.sources = { ds: { title: 't', publisher: 'p', revision: 'r', url: 'https://example.com/x.pdf', readOn: '2026-12-04' } };
@@ -43,14 +49,22 @@ describe('sensor database', () => {
 });
 
 describe('MCU database', () => {
-  it('ESP32-S3 parses, every number sourced, ADC ranges ascending', async () => {
+  it('every MCU parses, every number sourced, ADC ranges ascending, required specs enforced', async () => {
     const { mcus, Mcu } = await import('../src/index');
-    expect(mcus.map((m) => m.id)).toContain('esp32-s3');
-    const m = mcus[0];
-    const r = m.adcRanges.map((x) => x.vMax);
-    expect([...r].sort((a, b) => a - b)).toEqual(r);
-    const bad = JSON.parse(JSON.stringify(m));
-    delete bad.specs.vihFraction;
-    expect(Mcu.safeParse(bad).success).toBe(false);
+    expect(mcus.map((m) => m.id)).toEqual(['esp32-s3', 'stm32f030']);
+    for (const m of mcus) {
+      const r = m.adcRanges.map((x) => x.vMax);
+      expect([...r].sort((a, b) => a - b)).toEqual(r);
+      const bad = JSON.parse(JSON.stringify(m));
+      delete bad.specs.vihFraction;
+      expect(Mcu.safeParse(bad).success).toBe(false);
+    }
+  });
+
+  it('STM32F030 total error is ±4 LSB of a 12-bit 0…VDDA range', async () => {
+    const { mcuById } = await import('../src/index');
+    const m = mcuById('stm32f030')!;
+    expect(m.adcRanges[0].ratiometric).toBe(true);
+    expect(m.adcRanges[0].totalError).toBeCloseTo((4 * 3.3) / 4096, 5);
   });
 });

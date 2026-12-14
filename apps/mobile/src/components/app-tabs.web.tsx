@@ -23,8 +23,8 @@ export default function AppTabs() {
           <TabTrigger name="home" href="/" asChild>
             <TabButton icon={Icons.cable}>Sensors</TabButton>
           </TabTrigger>
-          <TabTrigger name="explore" href="/explore" asChild>
-            <TabButton icon={Icons.wave}>Filter Lab</TabButton>
+          <TabTrigger name="settings" href="/settings" asChild>
+            <TabButton icon={Icons.settings}>Settings</TabButton>
           </TabTrigger>
         </TopBar>
       </TabList>
