@@ -5,6 +5,10 @@ Pick a sensor, your MCU and your supply: get the wiring, divider / level shifter
 - Design brief and engineering math: [docs/DESIGN.md](docs/DESIGN.md)
 - First 10 sensors with sources: [docs/SENSORS.md](docs/SENSORS.md)
 
+## Download
+
+**Android:** [SensorKit APK](https://expo.dev/artifacts/eas/UubNQzLQN7P7Bvxt6ccJ6GYeoqgP3mw2FW5Be5XL5dI.apk) ([build page with QR code](https://expo.dev/accounts/yassine123456777/projects/sensorkit/builds/2fafba32-82f8-44be-b076-b3ef95a0504d)). Open the link on the phone and allow installs from your browser when Android asks.
+
 ## Screenshots
 
 **Sensors, wiring and the Filter Lab.** Pick a sensor from the library, see the circuit drawn from the design and tap any part for why it is there, the formula that sized it and the datasheet page it comes from. The Filter Lab steps through each filter stage on a synthetic signal.
