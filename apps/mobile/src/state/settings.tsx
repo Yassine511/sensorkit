@@ -35,13 +35,20 @@ export const DEFAULTS: Settings = {
 const KEY = 'sensorkit.settings.v1';
 
 interface Ctx {
+  loaded: boolean;
   settings: Settings;
   update: (patch: Partial<Settings>) => void;
   setSensorMcu: (sensorId: string, mcuId: string) => void;
   reset: () => void;
 }
 
-const SettingsContext = createContext<Ctx>({ settings: DEFAULTS, update: () => {}, setSensorMcu: () => {}, reset: () => {} });
+const SettingsContext = createContext<Ctx>({
+  loaded: false,
+  settings: DEFAULTS,
+  update: () => {},
+  setSensorMcu: () => {},
+  reset: () => {},
+});
 
 function sanitize(raw: unknown): Settings {
   const s = { ...DEFAULTS, ...(typeof raw === 'object' && raw ? raw : {}) } as Settings;
@@ -58,6 +65,7 @@ function applyTheme(mode: ThemeMode) {
 }
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
+  const [loaded, setLoaded] = useState(false);
   const [settings, setSettings] = useState<Settings>(DEFAULTS);
 
   useEffect(() => {
@@ -69,7 +77,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         applyTheme(s.theme);
         setSettings(s);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (live) setLoaded(true);
+      });
     return () => {
       live = false;
     };
@@ -81,6 +92,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   };
 
   const value: Ctx = {
+    loaded,
     settings,
     update: (patch) => {
       const next = { ...settings, ...patch };

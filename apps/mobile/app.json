@@ -4,20 +4,19 @@
     "slug": "sensorkit",
     "version": "1.0.0",
     "orientation": "default",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/sensorkit.png",
     "scheme": "sensorkit",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/images/sensorkit.png",
       "supportsTablet": true,
       "bundleIdentifier": "com.sensorkit.dsp"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "foregroundImage": "./assets/images/signal.png",
+        "backgroundColor": "#ff5b22",
+        "monochromeImage": "./assets/images/signal.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.sensorkit.dsp",
@@ -25,16 +24,19 @@
     },
     "web": {
       "output": "server",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/sensorkit.png"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#fafaf8",
+          "image": "./assets/images/launch.png",
+          "imageWidth": 95,
+          "dark": {
+            "backgroundColor": "#131516"
+          }
         }
       ],
       "expo-status-bar"

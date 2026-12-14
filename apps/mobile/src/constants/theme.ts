@@ -19,9 +19,9 @@ import { Platform } from 'react-native';
 export const Colors = {
   light: {
     // surfaces
-    background: '#F3F4F7',
+    background: '#fafaf8',
     surface: '#FFFFFF',
-    surfaceMuted: '#F3F4F7',
+    surfaceMuted: '#fafaf8',
     surfacePressed: '#E9EBF0',
     // lines
     border: '#E3E5EB',
@@ -58,7 +58,7 @@ export const Colors = {
     backgroundSelected: '#E9EFFD',
   },
   dark: {
-    background: '#0B0C0F',
+    background: '#131516',
     surface: '#15171C',
     surfaceMuted: '#1D2027',
     surfacePressed: '#252932',
