@@ -1,7 +1,7 @@
 /**
  * Plain-language lessons for each kind of filtering stage. Every Filter Lab
  * step on a sensor page reads one of these: what the stage does, what it
- * costs, and the formula behind it (mini-TeX, rendered as real fractions).
+ * costs, and the formula behind it (mini-TeX, formatted for display).
  */
 import { formatEng } from '@sensorkit/engine';
 import type { Teach } from './types';
@@ -26,13 +26,13 @@ export const teach = {
   }),
   notch: (f0: number, q: number, where: 'firmware' | 'hardware'): Teach => ({
     what: `A notch removes a narrow band around ${hz(f0)}: the mains hum picked up by wires and the body.`,
-    why: `Mains interference sits at one known frequency, so a notch removes it without touching the rest. Q = ${q} sets the width: bandwidth = f_0 / Q = ${hz(f0 / q)}. ${where === 'firmware' ? 'Done in firmware here.' : ''}`,
-    formula: `H(s) = \\frac{s^{2} + ω_{0}^{2}}{s^{2} + \\frac{ω_{0}}{Q}s + ω_{0}^{2}}`,
+    why: `Mains interference sits at one known frequency, so a notch removes it without touching the rest. Q = ${q} sets the width: bandwidth = f0 / Q = ${hz(f0 / q)}. ${where === 'firmware' ? 'Done in firmware here.' : ''}`,
+    formula: `H(s) = \\frac{s^{2} + ω_{0}^{2}}{s^{2} + (\\frac{ω_{0}}{Q})·s + ω_{0}^{2}}`,
   }),
   sallenKey: (fc: number, q: number, gain: number): Teach => ({
     what: `A Sallen-Key active low-pass at ${hz(fc)} with gain ${gain}: two poles from one op amp.`,
     why: 'Removes muscle noise and high-frequency interference while amplifying the ECG so it uses more of the ADC range.',
-    formula: `f_{c} = \\frac{1}{2π\\sqrt{R_{1}C_{1}R_{2}C_{2}}},  Q = ${q.toFixed(2)},  G = 1 + \\frac{R_{3}}{R_{4}} = ${gain}`,
+    formula: `f_{c} = \\frac{1}{2π·\\sqrt{R_{1}·C_{1}·R_{2}·C_{2}}},  Q = ${q.toFixed(2)},  G = 1 + \\frac{R_{3}}{R_{4}} = ${gain}`,
   }),
   boschIir: (c: number, rate: number, samples75: number): Teach => ({
     what:

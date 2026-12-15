@@ -12,13 +12,13 @@ All values come from the JSON files in `packages/sensor-db/data/sensors/`, which
 | **ADI AD8232** | 2.0–3.5 V, 170 µA typ | biopotential around REFOUT | in-amp G = 100; CMRR ≥ 80 dB; ±300 mV electrode offset; HPF f = 100/(2πRC); cardiac 0.5–40 Hz, G = 1100, all 11 filter parts of Fig. 66 stored (HP 0.48 Hz, Sallen-Key LP 41 Hz, Q 0.77) | [Rev. A](https://www.analog.com/media/en/technical-documentation/data-sheets/ad8232.pdf) (mirror) pp. 3–4, 21–25 | partial |
 | **MyoWare 2.0** | 2.27–5.47 V | RAW at Vs/2; RECT, ENV 0–Vin | G = 200 (RAW); HP 20.8 Hz, LP 498.4 Hz (1st order); envelope 3.6 Hz; CMRR 140 dB | [Advanced Guide v12](https://myoware.com/wp-content/uploads/2022/03/MyoWare_v2_AdvancedGuide-Updated.pdf) p. 1 | partial |
 | **TDK MPU-6050** | VDD 2.375–3.46 V; VLOGIC 1.71 V…VDD | I²C 0x68/0x69, 400 kHz | 131 LSB/(°/s), 16384 LSB/g; accel noise 400 µg/√Hz; DLPF 5–260 Hz; V_IH = 0.7·VLOGIC; 3.9 mA | PS Rev. 3.1 pp. 12–15; RM Rev. 4.0 p. 13 (mirrors) | partial |
-| **ADI ADXL335** | not stored | analog (to confirm) | not stored | datasheet not reachable on 2026-12-04 | **pending** |
-| **ADI MAX30102** | not stored | I²C (to confirm) | not stored | datasheet not reachable on 2026-12-04 | **pending** |
+| **ADI ADXL335** (Adafruit 163) | 1.8–3.6 V (3Vo); board Vin up to 5 V | ratiometric analog, 300 mV/g typ at 3 V, 0 g at VS/2 | ±3 g min; R_FILT 32 kΩ ±15 %; board 0.1 µF → 50 Hz; noise 150 µg/√Hz X/Y, 300 Z | [Rev. A](https://www.analog.com/media/en/technical-documentation/data-sheets/ADXL335.pdf) (mirror) pp. 3–4, 11–12; Adafruit product page | partial |
+| **ADI MAX30102** (DFRobot SEN0518) | module 3.3–5 V, < 15 mA; chip VDD 1.7–2.0 V | I²C 0x57, HR and SpO₂ from the on-board MCU | chip 400 kHz, 18-bit ADC, red 660 nm, IR 880 nm; module pull-ups 10 kΩ to VCC | [19-7740 Rev 1](https://www.analog.com/media/en/technical-documentation/data-sheets/MAX30102.pdf) (DFRobot copy) pp. 2–5; SEN0518 wiki and schematic V1.0 | partial |
 
 ## What "partial" means here
-The values were read from a real manufacturer PDF, but either from an older revision or mirror (analog.com and the TDK site did not respond from this network), or with a known gap such as MyoWare's unit-less input impedance. Before launch, each partial entry needs a check against the current revision. ADXL335 and MAX30102 deliberately carry **no numbers** until their PDFs are read.
+The values were read from a real manufacturer PDF, but either from an older revision or mirror (analog.com and the TDK site did not respond from this network), or with a known gap such as MyoWare's unit-less input impedance. Before launch, each partial entry needs a check against the current revision. ADXL335 and MAX30102 were read on 2026-12-15 from mirror copies of the manufacturer PDFs.
 
 ## Known gaps
 - MyoWare guide prints input impedance as "800" without a unit, so it is not stored.
 - FSR and Sharp transfer curves are graph-only "reference" data; the app treats them as calibration-required.
-- Breakout boards (GY-521, SparkFun AD8232, MAX30102 modules) are not modelled yet.
+- Adafruit publishes no ADXL335 schematic, so its regulator part is unconfirmed. DFRobot gives no refresh period or I²C speed limit for the SEN0518's on-board MCU.

@@ -1,17 +1,69 @@
 {
   "id": "max30102",
-  "name": "MAX30102 pulse oximetry and heart-rate module",
-  "manufacturer": "Analog Devices (Maxim Integrated)",
+  "name": "MAX30102 heart-rate and SpO₂ module (DFRobot SEN0518)",
+  "manufacturer": "Analog Devices / Maxim (chip), DFRobot (module)",
   "category": "optical-bio",
-  "measurand": "PPG (photoplethysmography); wavelengths to confirm from datasheet",
-  "level": "ic",
-  "output": { "kind": "digital-i2c", "addresses7bit": [] },
+  "measurand": "Heart rate and SpO₂ (computed on the module)",
+  "level": "module",
+  "output": { "kind": "digital-i2c", "addresses7bit": [87] },
   "verification": {
-    "status": "pending",
-    "notes": "Datasheet not yet read: analog.com timed out on 2026-12-04. No specs or I2C address stored until the PDF is read. Why it is on the list (expected, to confirm from the datasheet): separate core and LED supplies and low-voltage I2C would make it the level-shifting demo; PPG is the optical counterpart to ECG."
+    "status": "partial",
+    "checkedOn": "2026-12-15",
+    "notes": "Chip values from the Maxim MAX30102 datasheet 19-7740 Rev 1 (10/18), read from DFRobot's copy because analog.com timed out. Module values from the DFRobot SEN0518 wiki and schematic V1.0. DFRobot does not publish how often the on-board MCU refreshes heart rate and SpO₂, or its own I²C speed limit."
   },
-  "sources": {},
-  "specs": {},
+  "sources": {
+    "ds": {
+      "title": "MAX30102 High-Sensitivity Pulse Oximeter and Heart-Rate Sensor for Wearable Health",
+      "publisher": "Maxim Integrated",
+      "docNumber": "19-7740",
+      "revision": "Rev 1 (10/18)",
+      "url": "https://www.analog.com/media/en/technical-documentation/data-sheets/MAX30102.pdf",
+      "readFrom": "https://dfimg.dfrobot.com/wiki/19427/SEN0518_max30102-ppg-heart-rate-and-oximeter-sensor_datasheet_V1.0.pdf",
+      "readOn": "2026-12-15",
+      "supersededCheck": "Compare against the current revision on analog.com when reachable."
+    },
+    "wiki": {
+      "title": "Gravity: MAX30102 Heart Rate and Oximeter Sensor (SEN0518)",
+      "publisher": "DFRobot",
+      "revision": "Wiki page, read 2026-12-15",
+      "url": "https://wiki.dfrobot.com/SKU_SEN0518_Gravity_MAX30102_Heart_Rate_and_Oximeter_Sensor",
+      "readOn": "2026-12-15"
+    },
+    "sch": {
+      "title": "SEN0518 schematic",
+      "publisher": "DFRobot",
+      "revision": "V1.0.0",
+      "url": "https://dfimg.dfrobot.com/wiki/19427/SEN0518_max30102-ppg-heart-rate-and-oximeter-sensor_schematics_V1.0.pdf",
+      "readOn": "2026-12-15"
+    },
+    "lib": {
+      "title": "DFRobot_BloodOxygen_S Arduino library",
+      "publisher": "DFRobot",
+      "revision": "V1.1.0",
+      "url": "https://github.com/DFRobot/DFRobot_BloodOxygen_S",
+      "readOn": "2026-12-15"
+    }
+  },
+  "specs": {
+    "supplyVoltage": { "min": 3.3, "max": 5, "unit": "V", "conditions": "Module VCC (listed as 3.3V/5V)", "ref": { "doc": "wiki", "page": 1, "where": "Specification, Power Supply Voltage" } },
+    "supplyCurrent": { "max": 0.015, "unit": "A", "conditions": "Module working current", "ref": { "doc": "wiki", "page": 1, "where": "Specification, Working Current" } },
+    "boardPullUp": { "typ": 10000, "unit": "Ω", "conditions": "R2 and R6, host side of the 2N7002 level shifters, to VCC", "ref": { "doc": "sch", "page": 1, "where": "Q1/Q2 level shifters, R2 and R6" } },
+    "chipSupplyVoltage": { "min": 1.7, "typ": 1.8, "max": 2.0, "unit": "V", "conditions": "VDD", "ref": { "doc": "ds", "page": 2, "where": "Electrical Characteristics, Power-Supply Voltage" } },
+    "chipSupplyAbsMax": { "min": -0.3, "max": 2.2, "unit": "V", "conditions": "VDD to GND", "ref": { "doc": "ds", "page": 2, "where": "Absolute Maximum Ratings" } },
+    "ledSupplyVoltage": { "min": 3.1, "typ": 3.3, "max": 5.0, "unit": "V", "conditions": "VLED+ to PGND", "ref": { "doc": "ds", "page": 2, "where": "Electrical Characteristics, LED Supply Voltage" } },
+    "i2cClock": { "min": 0, "max": 400000, "unit": "Hz", "conditions": "MAX30102 chip, fSCL", "ref": { "doc": "ds", "page": 5, "where": "I²C Timing Characteristics, Serial Clock Frequency" } },
+    "adcResolution": { "typ": 18, "unit": "bit", "ref": { "doc": "ds", "page": 3, "where": "Pulse Oximetry/Heart-Rate Sensor Characteristics, ADC Resolution" } },
+    "redWavelength": { "min": 650e-9, "typ": 660e-9, "max": 670e-9, "unit": "m", "conditions": "ILED = 20 mA, TA = +25 °C", "ref": { "doc": "ds", "page": 4, "where": "Red LED Characteristics, LED Peak Wavelength" } },
+    "irWavelength": { "min": 870e-9, "typ": 880e-9, "max": 900e-9, "unit": "m", "conditions": "ILED = 20 mA, TA = +25 °C", "ref": { "doc": "ds", "page": 4, "where": "IR LED Characteristics, LED Peak Wavelength" } },
+    "operatingTemperature": { "min": -40, "max": 85, "unit": "°C", "ref": { "doc": "wiki", "page": 1, "where": "Specification, Operating Temperature Range" } }
+  },
   "referenceCircuits": [],
-  "notes": [{ "text": "Canonical URL to read: https://www.analog.com/media/en/technical-documentation/data-sheets/max30102.pdf" }]
+  "notes": [
+    { "text": "The module carries an MCU that turns the MAX30102 PPG data into heart rate and SpO₂ and sends them over I²C or UART.", "ref": { "doc": "wiki", "page": 1, "where": "Introduction" } },
+    { "text": "Gravity connector pins, in order: D/T (I²C data / TX), C/R (I²C clock / RX), GND, VCC.", "ref": { "doc": "wiki", "page": 1, "where": "Pinout" } },
+    { "text": "Switch S1 routes the connector to the I²C (SCL/SDA) or UART (RX/TX) lines of the on-board MCU.", "ref": { "doc": "sch", "page": 1, "where": "S1 and pull-ups R11, R12" } },
+    { "text": "On-board regulators: RT9080 makes 3.3 V from VCC for the LEDs and MCU; ME6206A18 makes 1.8 V for the MAX30102 core.", "ref": { "doc": "sch", "page": 1, "where": "U1 and U2" } },
+    { "text": "I²C address 0x57.", "ref": { "doc": "wiki", "page": 1, "where": "Specification, I2C Address" } },
+    { "text": "Start collection by writing 0x00 0x01 to register 0x20; read 8 bytes from 0x0C: byte 0 is SpO₂ (%), bytes 2–5 are heart rate (bpm, big-endian). Zero means no valid result.", "ref": { "doc": "lib", "page": 1, "where": "DFRobot_BloodOxygen_S.cpp, sensorStartCollect and getHeartbeatSPO2" } }
+  ]
 }

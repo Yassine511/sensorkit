@@ -1,7 +1,21 @@
 import { sensors, mcus } from '@sensorkit/sensor-db';
-import { design, runSimulationAsync } from '@sensorkit/designer';
+import { design, runSimulationAsync, wiringGuide } from '@sensorkit/designer';
+import { createGuide } from './guide';
+import { formulaLines, plainSymbols } from './notation';
 import { formatEng, stepsMagDb } from '@sensorkit/engine';
-import { sensorArt, boardArt, shortName, icon, logo, line, rect, txt, dot } from './hardware';
+import {
+  sensorArt,
+  boardArt,
+  boardName,
+  photoSource,
+  shortName,
+  icon,
+  logo,
+  line,
+  rect,
+  txt,
+  dot,
+} from './hardware';
 import styles from './styles';
 
 // Each router screen owns its controls, view state and asynchronous simulation.
@@ -87,24 +101,41 @@ export function mount(container, host, initial) {
   }
 
   const DESC = {
-    lm35: 'Precision temperature',
+    lm35: 'Temperature',
     tmp36: 'Low-voltage temperature',
-    'ntcle100e3-10k': '10 kΩ thermistor',
-    ds18b20: 'Digital thermometer',
-    bme280: 'Humidity, pressure & temp.',
-    sgp30: 'Air quality · TVOC & CO₂eq',
-    'fsr-402': 'Force-sensitive resistor',
+    'ntcle100e3-10k': 'Temperature · thermistor',
+    ds18b20: 'Digital temperature',
+    bme280: 'Weather & humidity',
+    sgp30: 'Air quality',
+    'fsr-402': 'Force & pressure',
     gp2y0a21yk0f: 'Infrared distance',
     'hc-sr04': 'Ultrasonic distance',
-    'ph-4502c': 'pH probe interface',
-    sen0244: 'Total dissolved solids',
+    'ph-4502c': 'Acidity · pH',
+    sen0244: 'Dissolved solids',
     dfr0026: 'Ambient light',
-    ad8232: 'Single-lead ECG',
-    'myoware-2': 'Muscle activity · EMG',
-    'mpu-6050': 'Gyroscope & accelerometer',
-    adxl335: '3-axis accelerometer',
-    max30102: 'Optical pulse sensor',
+    ad8232: 'Heart signal',
+    'myoware-2': 'Muscle activity',
+    'mpu-6050': 'Motion & rotation',
+    adxl335: 'Acceleration',
+    max30102: 'Optical pulse',
   };
+  const examples = ['ad8232', 'mpu-6050', 'bme280', 'adxl335', 'max30102'];
+  const suggested = ['sgp30', 'hc-sr04', 'ad8232', 'lm35', 'bme280'];
+  const rank = (i) =>
+    suggested.includes(sensors[i].id) ? suggested.indexOf(sensors[i].id) : suggested.length;
+  let plan,
+    lastDesignKey = '';
+  function boardChoice(x) {
+    return (
+      '<span class="row board-choice">' +
+      boardArt(x) +
+      '<span><b>' +
+      x.name +
+      '</b><small>' +
+      boardName(x) +
+      '</small></span></span>'
+    );
+  }
   // Index-aligned with the sensor database, whatever its order or length.
   const names = sensors.map(shortName);
   const desc = sensors.map((x) => DESC[x.id] ?? x.measurand ?? '');
@@ -180,17 +211,20 @@ export function mount(container, host, initial) {
     );
   }
   function math(t) {
-    if (!t) return '';
-    let v = esc(t)
-      .replace(/([_^])\{([^{}]+)\}/g, (_, a, b) =>
-        a === '_' ? '<sub>' + b + '</sub>' : '<sup>' + b + '</sup>',
-      )
-      .replace(/\\sqrt\{([^{}]+)\}/g, '√($1)')
-      .replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '<span class=frac><span>$1</span><span>$2</span></span>')
-      .replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '<span class=frac><span>$1</span><span>$2</span></span>')
-      .replace(/\\sum/g, 'Σ')
-      .replaceAll('; ', '<br>');
-    return '<div class=math>' + v + '</div>';
+    return t
+      ? '<div class="math">' +
+          formulaLines(t)
+            .map((x) => '<div>' + esc(x) + '</div>')
+            .join('') +
+          '</div>'
+      : '';
+  }
+  function photoLink(x) {
+    return docLink({
+      title: (x === m ? m.name : names[idx]) + ' · Photo source',
+      url: photoSource[x.id],
+      publisher: new URL(photoSource[x.id]).hostname,
+    });
   }
   function setup(global = false) {
     let c = global ? pref : cfg,
@@ -217,20 +251,22 @@ export function mount(container, host, initial) {
         ? group('Appearance', 'theme', ['System', 'Light', 'Dark']) +
           toggle('Scope sweep', 'animate', 'Respects reduced motion settings.')
         : '<p>Changes apply to ' + names[idx] + '. Only the board selection is remembered.</p>') +
-      group(
-        global ? 'Default microcontroller' : 'Microcontroller',
-        'm',
-        mcus.map((x) => x.name),
+      ey(global ? 'Default board' : 'Your board') +
+      mcus.map((x, j) => option(boardChoice(x), set('m', j), c.m === j)).join('') +
+      details(
+        'Board specifications',
+        '<p>' +
+          board.specs.adcBits.typ +
+          '-bit ADC · ' +
+          board.adcPins.length +
+          ' analog pins · ' +
+          (board.adcRanges.length > 1
+            ? board.adcRanges.length + ' ranges'
+            : '0–' + board.adcRanges[0].vMax + ' V') +
+          '</p><p>' +
+          (board.specs.ftPinVoltageMax?.note || 'No 5 V tolerant pins') +
+          '</p>',
       ) +
-      '<p class=mono>' +
-      board.specs.adcBits.typ +
-      '-bit ADC · ' +
-      board.adcPins.length +
-      ' pins · ' +
-      (board.adcRanges.length > 1 ? '4 ranges' : '0–' + board.adcRanges[0].vMax + ' V') +
-      '</p><small>' +
-      (board.specs.ftPinVoltageMax ? 'FT digital pins · see conditions below' : 'No 5 V tolerant pins') +
-      '</small>' +
       (global && Object.keys(over).length
         ? ey('Sensor overrides · tap to remove') +
           Object.keys(over)
@@ -247,7 +283,6 @@ export function mount(container, host, initial) {
             )
             .join('')
         : '') +
-      (board.specs.ftPinVoltageMax ? '<p>' + board.specs.ftPinVoltageMax.note + '</p>' : '') +
       group('Supply rails', 'rails', ['3.3 V + 5 V', '3.3 V only']) +
       group('Mains frequency', 'hz', ['50 Hz', '60 Hz']) +
       (!global && is('bme280')
@@ -278,16 +313,14 @@ export function mount(container, host, initial) {
         btn('Cancel', closeSheet, 'entry'),
     );
   }
-  let aboutSource = 'settings',
-    android = true,
+  let android = true,
     section = 0,
     lastFocus = null,
     scale = 1,
-    returnTo = 'overview',
+    history = [],
     labState = '',
     marker = null,
-    planX = 0,
-    prevScroll = 0;
+    planX = 0;
   const cap = (x) => x[0].toUpperCase() + x.slice(1),
     catName = (x) => ({ 'optical-bio': 'Optical sensing', biopotential: 'Biopotential' })[x] || cap(x),
     val = (p) =>
@@ -310,41 +343,44 @@ export function mount(container, host, initial) {
       'entry',
     );
   }
+  const session = createGuide({
+    btn,
+    ic,
+    sheet,
+    go,
+    linkRow,
+    render,
+    val,
+    inspect: (p) => inspect(d.parts.indexOf(p)),
+  });
   function goBack() {
     if (el('popup').children.length) return closeSheet();
     if (page === 'library') return;
-    if (page === 'about') return openPage(aboutSource);
-    if (['lab', 'overview', 'wiring', 'settings', 'launch', 'unknown'].includes(page))
-      return openPage('library');
-    if (page === 'firmware' && returnTo === 'firmware') returnTo = 'overview';
-    openPage(returnTo, true);
+    // The top arrow leaves the guide; "Previous wire" in the footer steps back.
+    const last = history.pop();
+    if (!last) return openPage('library');
+    page = last.page;
+    labState = '';
+    render();
+    el('sc').scrollTop = last.scroll;
   }
-  function openPage(p, restore = false) {
-    if (p === 'settings' || p === 'library') {
-      if (el('popup').children.length) closeSheet();
-      if (p !== initial.route) {
-        host.navigate(p);
-        return;
-      }
+  function openPage(p) {
+    if (el('popup').children.length) closeSheet();
+    if (p === page) return;
+    if (['settings', 'library'].includes(p) && p !== initial.route) {
+      host.navigate(p);
+      return;
     }
-    if (p === 'about') aboutSource = page;
-    if (
-      ['overview', 'lab', 'wiring'].includes(page) &&
-      !['overview', 'lab', 'wiring', 'library'].includes(p)
-    ) {
-      returnTo = page;
-      prevScroll = el('sc').scrollTop;
-    }
+    if (['overview', 'lab', 'wiring', 'library', 'settings'].includes(p)) history = [];
+    else history.push({ page, scroll: el('sc').scrollTop });
     if (p === 'evidence') section = 0;
-    if (p === 'setup' && page === 'firmware') returnTo = 'firmware';
-    if (p === 'wiring' && !restore) {
+    if (p === 'circuit') {
       scale = 1;
       planX = 0;
     }
     page = p;
     labState = '';
     render();
-    if (restore) el('sc').scrollTop = prevScroll;
   }
   function choose(i) {
     host.navigate('sensor', sensors[i].id);
@@ -418,7 +454,7 @@ export function mount(container, host, initial) {
   function ordering() {
     sheet(
       'Sort sensors',
-      ['Part number', 'Category', 'Manufacturer']
+      ['Suggested', 'Part number', 'Category', 'Manufacturer']
         .map((x, i) =>
           option(
             x,
@@ -437,21 +473,7 @@ export function mount(container, host, initial) {
     sheet(
       'Default board',
       '<p>Applies to sensors without a board override.</p>' +
-        mcus
-          .map((x, j) =>
-            option(
-              '<b>' +
-                x.name +
-                '</b><small>' +
-                x.specs.adcBits.typ +
-                '-bit ADC · ' +
-                x.adcPins.length +
-                ' analog pins</small>',
-              () => adjust(true, 'm', j),
-              pref.m === j,
-            ),
-          )
-          .join('') +
+        mcus.map((x, j) => option(boardChoice(x), () => adjust(true, 'm', j), pref.m === j)).join('') +
         btn('Board defaults', go('settings'), 'primary secondary'),
     );
   }
@@ -459,14 +481,12 @@ export function mount(container, host, initial) {
     let board = mcus[pref.m];
     return (
       btn(
-        '<div><div class=eyebrow>Default board</div><h2 class=row>' +
+        '<div><div class=eyebrow>My board</div><h2 class=row>' +
           board.name +
           icon('down', 17) +
           '</h2><small>' +
-          board.specs.adcBits.typ +
-          '-bit ADC · ' +
-          board.adcPins.length +
-          ' pins</small></div>' +
+          boardName(board) +
+          '</small></div>' +
           boardArt(board),
         boardPicker,
         'board',
@@ -474,7 +494,7 @@ export function mount(container, host, initial) {
       ) +
       '<div class=tools><div class="row search">' +
       icon('search', 20) +
-      '<input id=query aria-label="Search sensors" placeholder="Search sensors or makers" value="' +
+      '<input id=query aria-label="Search sensors" placeholder="Search sensors or parts" value="' +
       esc(q) +
       '" autocomplete=off>' +
       ic(
@@ -518,12 +538,13 @@ export function mount(container, host, initial) {
             )
         );
       })
-      .sort(
-        (i, j) =>
-          String(sensors[i][['', 'category', 'manufacturer'][sort]] || names[i]).localeCompare(
-            sensors[j][['', 'category', 'manufacturer'][sort]] || names[j],
-          ) || names[i].localeCompare(names[j]),
-      );
+      .sort((i, j) => {
+        const k = [null, null, 'category', 'manufacturer'][sort];
+        return (
+          (sort === 0 ? rank(i) - rank(j) : k ? sensors[i][k].localeCompare(sensors[j][k]) : 0) ||
+          names[i].localeCompare(names[j])
+        );
+      });
     release(el('results'));
     el('results').innerHTML =
       '<div class="spread bar"><div class=row><h2 role=status>' +
@@ -542,7 +563,7 @@ export function mount(container, host, initial) {
           )
         : '') +
       '</div>' +
-      btn(icon('sort', 16) + ['Part no.', 'Category', 'Maker'][sort], ordering) +
+      btn(icon('sort', 16) + ['Sort', 'Part no.', 'Category', 'Maker'][sort], ordering) +
       '</div><div id=grid>' +
       a
         .map((i) => {
@@ -550,15 +571,13 @@ export function mount(container, host, initial) {
           return btn(
             '<div class=art>' +
               sensorArt(x) +
-              '</div><div class=grow><div class=row><h3>' +
-              names[i] +
-              '</h3>' +
-              ver(x) +
-              '</div><small>' +
+              '</div><div class=grow><h3>' +
               desc[i] +
-              '</small><div class=mono>' +
-              (sort === 2 ? x.manufacturer : types[x.output.kind] + (supply(x) ? ' · ' + supply(x) : '')) +
-              '</div></div>' +
+              '</h3><small>' +
+              names[i] +
+              (sort === 3 ? ' · ' + x.manufacturer : examples.includes(x.id) ? ' · Board example' : '') +
+              (x.verification.status === 'pending' ? ' · Pending' : '') +
+              '</small></div>' +
               icon('next', 17),
             () => choose(i),
             'item',
@@ -624,52 +643,137 @@ export function mount(container, host, initial) {
       '</div>'
     );
   }
-  function overview() {
-    let pending = s.verification.status === 'pending',
-      issue = d.checks.find((x) => x.level === 'error') || d.checks.find((x) => x.level === 'warn'),
-      blocked = d.status === 'blocked';
+  function warnings() {
+    const warnings = d.checks.filter((x) => x.level === 'warn' || x.level === 'error');
+    const partial = s.verification.status === 'partial';
+    if (!warnings.length && !partial) return '';
     return (
-      '<div class="hero dots">' +
-      sensorArt(s) +
-      '<div class=corner>' +
-      types[s.output.kind] +
-      '</div></div><div class=spread><h1 style="margin:0;overflow-wrap:anywhere">' +
-      names[idx] +
-      '</h1><small>' +
-      ver(s, true) +
-      '</small></div><p>' +
+      '<div class="review"><b class="row ' +
+      (d.status === 'blocked' ? 'bad' : 'warn') +
+      '">' +
+      icon('warn', 18) +
+      (d.status === 'blocked' ? 'Design blocked' : 'Check before wiring') +
+      '</b>' +
+      (partial ? '<p>Some specifications still need confirmation. Check your exact module.</p>' : '') +
+      (warnings.length
+        ? '<ul class="tips">' +
+          warnings.map((x) => '<li>' + plainSymbols(x.text) + '</li>').join('') +
+          '</ul>'
+        : '') +
+      '</div>'
+    );
+  }
+  function adcPins() {
+    return d.adc.channels ? d.adc.channels.map((c) => c.pin).join(' · ') : d.adc.pinHint.split(' ')[0];
+  }
+  function checks() {
+    const address = { sgp30: '0x58', bme280: '0x77', 'mpu-6050': '0x68', max30102: '0x57' }[s.id];
+    const pinFor = (from) => plan?.connections.find((x) => x.from.label === from)?.to.label ?? '—';
+    const rows = [['Power supply', d.rail + ' V']];
+    if (d.adc) {
+      rows.push(
+        [d.adc.channels ? 'Analog inputs' : 'Analog input', adcPins()],
+        ['Input error', '±' + formatEng(d.adc.inputReferredError, 'V')],
+      );
+    } else if (address) {
+      rows.push(['I²C address', address]);
+      if (is('sgp30')) rows.push(['Reading rate', 'Once a second']);
+      else if (is('bme280')) rows.push(['IIR coefficient', String(2 ** cfg.iir)]);
+      else rows.push(['Data pin', pinFor(is('max30102') ? 'D/T' : 'SDA')]);
+    } else if (is('ds18b20')) {
+      rows.push(
+        ['Resolution', 9 + cfg.bits + ' bits'],
+        ['Data pin', pinFor('DQ')],
+      );
+    } else if (is('hc-sr04')) {
+      rows.push(
+        ['Trigger', pinFor('TRIG')],
+        ['Echo input', plan?.connections.at(-1).to.label ?? '—'],
+      );
+    }
+    const pass = d.status === 'ok';
+    return (
+      '<section class="checks"><h3 class="row ' +
+      (pass ? 'ok' : '') +
+      '">' +
+      (pass ? icon('ok', 19) + 'Design checks passed' : 'Design settings') +
+      '</h3>' +
+      rows.map(([label, value]) => row((pass ? icon('check', 15) : '') + label, value)).join('') +
+      btn('View all checks' + icon('next', 16), go('evidence'), 'hot') +
+      '</section>'
+    );
+  }
+  function overview() {
+    const pending = s.verification.status === 'pending';
+    const photo = () =>
+      sheet(
+        names[idx],
+        '<div class="enlarged">' +
+          sensorArt(s) +
+          '</div>' +
+          '<p>' +
+          (plan?.hardware || s.name) +
+          '. Check your package and pin labels.</p>' +
+          photoLink(s),
+      );
+    const subtitle = plan?.hardware || s.manufacturer + ' · ' + names[idx];
+    const fitted = plan?.included.length;
+    return (
+      btn(
+        sensorArt(s) + '<span>' + icon('expand', 17) + '</span>',
+        photo,
+        'hero photo-' + s.id,
+        'Enlarge sensor photo',
+      ) +
+      '<h1 class="measure">' +
       desc[idx] +
-      ' · ' +
-      s.manufacturer +
+      '</h1><p class="model">' +
+      subtitle +
       '</p>' +
       (pending
-        ? '<div class=note><b>Datasheet review pending</b><p>Wiring and simulation will be available once the specifications are checked.</p></div>'
-        : linkRow('Board setup', m.name, go('setup'), 'chip') +
-          '<div class=note><div class="row ' +
-          (issue ? issue.level : 'ok') +
-          '">' +
-          icon(issue ? 'warn' : 'ok', 19) +
-          '<b>' +
-          (blocked ? 'Design blocked' : issue ? 'Review checks' : 'Calculated checks passed') +
-          '</b></div><p>' +
-          (issue?.text || d.summary) +
-          '</p>' +
-          (blocked ? btn('Change board setup', go('setup'), 'primary') : '') +
-          '</div>' +
-          (issue && !blocked ? '<p>' + d.summary + '</p>' : '') +
-          (d.adc
-            ? metric([
-                ['Sensor rail', d.rail + ' V'],
-                ['ADC range', d.adc.setting],
-                ['Input error', '±' + formatEng(d.adc.inputReferredError, 'V')],
-              ])
-            : '') +
-          (!blocked
-            ? linkRow('Parts list', d.parts.length, go('parts'), 'list') +
-              linkRow('Firmware', '', go('firmware'), 'code')
-            : '')) +
+        ? '<div class="note"><b>Datasheet review pending</b><p>Wiring and simulation will be available once the specifications are checked.</p></div>'
+        : linkRow('Board', m.name, go('setup'), 'chip') +
+          warnings() +
+          (d.status === 'blocked'
+            ? btn('Change board setup', go('setup'), 'primary')
+            : checks() +
+              linkRow(
+                fitted ? 'Parts already fitted' : 'Parts list',
+                fitted ? 'Pull-ups on board' : String(plan?.external.length ?? d.parts.length),
+                go('parts'),
+                'list',
+              ) +
+              linkRow('Firmware', '', go('firmware'), 'code') +
+              linkRow('Circuit diagram', 'Advanced', go('circuit'), 'chip'))) +
       linkRow('Checks & sources', '', go('evidence'), 'book') +
-      (!pending ? details('Specification status', '<p>' + s.verification.notes + '</p>') : '')
+      (!pending
+        ? details(
+            'Specification status',
+            ver(s, true) + '<p>' + plainSymbols(s.verification.notes || '') + '</p>',
+          )
+        : '')
+    );
+  }
+  function partsPage() {
+    return (
+      title('Parts list') +
+      row('Board', m.name, 'line') +
+      (plan
+        ? '<p>' +
+          plan.hardware +
+          '</p>' +
+          plan.included.map((x) => '<p>' + x + '</p>').join('') +
+          (plan.external.length ? ey('Add these parts') + parts(plan.external) : '') +
+          (is('ad8232') ? '<p>The two filters are fitted on the SparkFun breakout.</p>' : '') +
+          (d.parts.length > plan.external.length
+            ? details(
+                'Reference design parts',
+                '<p>These are example circuit values. The parts already on a breakout may differ.</p>' +
+                  parts(d.parts.filter((p) => !plan.external.includes(p))),
+              )
+            : '')
+        : partGroups()) +
+      linkRow('Circuit diagram', 'Advanced', go('circuit'), 'chip')
     );
   }
   function evidence() {
@@ -698,7 +802,7 @@ export function mount(container, host, initial) {
                 '">' +
                 { error: 'Blocked', warn: 'Review', info: 'Note', ok: 'Passed' }[x.level] +
                 '</b><p>' +
-                x.text +
+                plainSymbols(x.text) +
                 '</p>' +
                 ref(x.ref) +
                 '</div></div>',
@@ -707,12 +811,13 @@ export function mount(container, host, initial) {
         : section === 1
           ? d.assumptions.length
             ? '<p>These assumptions affect the design. Check them against your build.</p>' +
-              lines(d.assumptions)
+              lines(d.assumptions.map(plainSymbols))
             : '<div class=note>No assumptions for this configuration.</div>'
           : [s, m]
               .map(
                 (x) =>
                   ey(x === s ? names[idx] : m.name) +
+                  photoLink(x) +
                   (Object.values(x.sources)
                     .map((z) => '<div class=line>' + docLink(z) + '</div>')
                     .join('') || '<p>No reviewed document is available yet.</p>'),
@@ -738,6 +843,9 @@ export function mount(container, host, initial) {
     if (g) {
       pref[k] = v;
     } else {
+      if (cfg[k] === v) return;
+      session.reset();
+      selected = -1;
       cfg[k] = v;
       if (k === 'm') {
         if (v === pref.m) delete over[idx];
@@ -756,21 +864,21 @@ export function mount(container, host, initial) {
     return (
       '<div class="brand" style="margin:25px 0">' +
       logo +
-      'SensorKit <small>1.0.0</small></div><p>Plan sensor circuits and explore simulated signals. Hardware illustrations identify sensor families. Check the exact package and pinout in the manufacturer’s documents.</p><h2>Specification status</h2>' +
+      'SensorKit <small>1.0.0</small></div><p>Plan sensor circuits and explore simulated signals. Photos show specific hardware examples. Find photo credits in Checks & sources. Check the exact package and pinout in the manufacturer’s documents.</p><h2>Specification status</h2>' +
       ['verified', 'partial', 'pending']
         .map((status) => sensors.findIndex((x) => x.verification.status === status))
         .map((i, j) =>
           i < 0
             ? ''
             : '<div class=key>' +
-            ver(sensors[i], true) +
-            '<p>' +
-            [
-              'Listed specifications were checked against the cited pages.',
-              'Some specifications still need confirmation.',
-              'Wiring and simulation are unavailable until the datasheet is reviewed.',
-            ][j] +
-            '</p></div>',
+              ver(sensors[i], true) +
+              '<p>' +
+              [
+                'Listed specifications were checked against the cited pages.',
+                'Some specifications still need confirmation.',
+                'Wiring and simulation are unavailable until the datasheet is reviewed.',
+              ][j] +
+              '</p></div>',
         )
         .join('') +
       '<h2>Filter Lab</h2><p>Signals are synthetic and intended for learning. Calculated checks do not certify a physical circuit.</p>'
@@ -801,14 +909,50 @@ export function mount(container, host, initial) {
     }
     sheet(
       p.id + ' · ' + val(p),
-      '<h3 style="margin-top:15px">' +
-        p.role +
-        '</h3><p>' +
-        p.why +
-        '</p>' +
-        math(p.formula) +
+      (p.cutoff
+        ? cutoffExplanation(p)
+        : '<h3 style="margin-top:15px">' +
+          plainSymbols(p.role) +
+          '</h3><p>' +
+          plainSymbols(p.why) +
+          '</p>' +
+          (p.formula ? details('How it’s calculated', math(p.formula)) : '')) +
         ref(p.ref) +
         btn('Done', closeSheet, 'primary'),
+    );
+  }
+  function cutoffExplanation(p) {
+    const { hz, targetHz, ohms, minimum } = p.cutoff;
+    const result = formatEng(hz, 'Hz');
+    // R is what the capacitor sees: R1 ∥ R2 for a divider, Rs for a series resistor.
+    const source = minimum
+      ? 'Maximum source resistance'
+      : d.chain.some((x) => x.kind === 'divider')
+        ? 'Resistance (R1 ∥ R2)'
+        : d.chain.some((x) => x.kind === 'series-r')
+          ? 'Resistance (Rs)'
+          : 'Source resistance';
+    return (
+      '<h3>Smooth the reading</h3><p>This capacitor reduces rapid changes at the board input.</p>' +
+      '<div class="equation"><small>Cutoff frequency</small><h2>fc ' +
+      (minimum ? '≥ ' : '= ') +
+      result +
+      '</h2><small>Target ' +
+      formatEng(targetHz, 'Hz') +
+      '</small></div>' +
+      details(
+        'How we got ' + result,
+        math('fc = 1 ÷ (2π × R × C)') +
+          row(source, formatEng(ohms, 'Ω'), 'line') +
+          row('Capacitance', val(p), 'line') +
+          math('1 ÷ (2π × ' + formatEng(ohms, 'Ω') + ' × ' + val(p) + ') ≈ ' + result) +
+          '<p>We used the selected standard capacitor value. The calculation uses unrounded values.</p>',
+      ) +
+      details(
+        'What does fc mean?',
+        '<p>At this frequency, the filter passes about 71% of the original signal amplitude. It reduces faster changes even more.</p>',
+      ) +
+      details('Capacitor selection', math(p.formula))
     );
   }
   function parts(arr = d.parts) {
@@ -818,7 +962,7 @@ export function mount(container, host, initial) {
           '<span class=mono>' +
             p.id +
             '</span><span class=grow>' +
-            p.role +
+            plainSymbols(p.role) +
             '</span><span class="mono end">' +
             val(p) +
             '</span>' +
@@ -963,7 +1107,14 @@ export function mount(container, host, initial) {
       partsSvg += rv(res.fixedPartId, 45, res.sensorOnTop ? 202 : 78, 1);
     } else {
       paths += wire('M45 28V91', hot);
-      unit(45, names[idx], bus ? ['SDA', 'SCL'] : pulse ? ['TRIG', 'ECHO'] : [get('sensor').pin]);
+      const labels = bus
+        ? is('bme280')
+          ? ['SDI', 'SCK']
+          : ['SDA', 'SCL']
+        : pulse
+          ? ['TRIG', 'ECHO']
+          : [get('sensor').pin];
+      unit(45, names[idx], labels);
     }
     let start = x;
     if (byp) {
@@ -992,10 +1143,13 @@ export function mount(container, host, initial) {
         let t = (b.label || '').replace(/^MyoWare\s+/i, ''),
           band = t.match(/^(.*?)\s*\(?([\d.]+\s*[–-]\s*[\d.]+\s*Hz|[\d.]+\s*Hz)\)?$/);
         art += band
-          ? text(cx, top + 42, (band[1] || 'filter').replace(/^./, (c) => c.toUpperCase())) + text(cx, top + 60, band[2])
+          ? text(
+              cx,
+              top + 42,
+              (band[1] || 'filter').replace(/^./, (c) => c.toUpperCase()),
+            ) + text(cx, top + 60, band[2])
           : text(cx, top + 51, t);
-      }
-      else
+      } else
         b.partIds.forEach((id, k) => {
           let cy = top + 35 + k * 25;
           partsSvg += part(
@@ -1060,7 +1214,10 @@ export function mount(container, host, initial) {
         partsSvg += rv(cap.partId, cc, 202, 1, true);
       }
     }
-    unit(dest, m.name, bus ? ['SDA', 'SCL'] : pulse ? ['TRIG', 'ECHO'] : [one ? 'GPIO' : pin]);
+    const signalPins = plan?.connections
+      .filter((c) => c.to.kind === 'board' && !['GND', '3V3', '5V'].includes(c.to.label))
+      .map((c) => c.to.label);
+    unit(dest, m.name, signalPins?.length ? signalPins : [pin]);
     paths += wire('M45 263H' + dest, sub) + wire('M45 28H' + Math.max(railTo, 60), hot);
     let w = dest + 46;
     art +=
@@ -1110,9 +1267,12 @@ export function mount(container, host, initial) {
     a.scrollLeft = v ? ratio * a.scrollWidth - a.clientWidth / 2 : 0;
     planX = a.scrollLeft;
   }
-  function wiring() {
+  function circuit() {
     return (
-      '<div class=spread style="margin-top:12px"><h2 style="margin:0">Wiring</h2>' +
+      (is('ad8232')
+        ? '<p>Bare-chip reference design. The SparkFun module already has filters. Follow the guide for its external connections.</p>'
+        : '') +
+      '<div class=spread style="margin-top:12px"><h2 style="margin:0">Circuit</h2>' +
       btn(icon('chip', 17) + m.name + icon('down', 15), go('setup'), 'mono') +
       '</div><div class=plan><div class=spread><b class=mono>' +
       d.rail +
@@ -1151,7 +1311,26 @@ export function mount(container, host, initial) {
   }
 
   function steps() {
-    return ['Raw signal', ...sim.stages.map((x) => x.label), 'Best candidate', 'Wiener reference'];
+    const names = {
+      hp: 'Reduce slow drift',
+      lp: 'Smooth rapid changes',
+      pin: 'Steady the board input',
+      hw: 'Steady the board input',
+      notch: 'Remove mains hum',
+      fw: 'Smooth the readings',
+      median: 'Reject sudden spikes',
+      dlpf: 'Reduce motion noise',
+      conv: 'Round each reading',
+      tm: 'Average the middle readings',
+      avg: 'Average the readings',
+      iir: cfg.iir ? 'Smooth pressure changes' : 'Skip pressure smoothing',
+    };
+    return [
+      'Raw signal',
+      ...sim.stages.map((x) => names[x.id] || plainSymbols(x.label)),
+      'Best simulated fit',
+      'Wiener reference',
+    ];
   }
   function picker() {
     sheet(
@@ -1354,7 +1533,7 @@ export function mount(container, host, initial) {
         hi = Math.min(r.fs / 2, ...own),
         mag = Array.from({ length: 150 }, (_, j) => stepsMagDb(st.steps, lo * (hi / lo) ** (j / 149)));
       extra = mag.every(Number.isFinite)
-        ? '<h2>Frequency response</h2><div class=scope style="padding-top:18px">' +
+        ? '<div class=scope style="padding-top:18px">' +
           plot([[mag, '#ff7344', 'Response']], 'Gain (dB)', lo, hi, true) +
           '</div>'
         : '<p>This nonlinear stage has no single frequency response. Compare its traces above.</p>';
@@ -1391,7 +1570,13 @@ export function mount(container, host, initial) {
       steps()[step] +
       '</h2><p>' +
       (st
-        ? st.teach.what
+        ? Math.abs(gain) < 0.05
+          ? 'The signal-to-noise ratio changed by less than 0.1 dB.'
+          : 'The signal-to-noise ratio ' +
+            (gain > 0 ? 'rose' : 'fell') +
+            ' by ' +
+            Math.abs(gain).toFixed(1) +
+            ' dB in this stage.'
         : !step
           ? sim.scenario
           : opt
@@ -1418,32 +1603,32 @@ export function mount(container, host, initial) {
       '</div><div style="margin-top:-19px">' +
       metric(stats) +
       '</div>' +
-      '<h3>' +
-      (st
-        ? st.onboard
-          ? 'Inside the sensor'
-          : st.firmware
-            ? 'In firmware'
-            : 'On the board'
-        : 'How to read this') +
-      '</h3><p>' +
-      (st
-        ? st.teach.why
-        : !step
-          ? 'Tap a trace label to show or hide it. Touch the plot to read the value of each sample.'
-          : opt
-            ? r.optimal.label
-            : 'The Wiener filter uses the signal and noise spectra. Compare it with the complete filter chain.') +
-      '</p>' +
-      math(
-        st?.teach.formula ||
-          (!step
-            ? 'SNR = 10 log₁₀(Psignal / Pnoise)'
-            : opt
-              ? 'MSE = Σ(y[n] − s[n])² / N'
-              : 'H(f) = Sₛ(f) / (Sₛ(f) + Sₙ(f))'),
+      details(
+        step ? 'What changed?' : 'How to read this',
+        '<p>' +
+          (st
+            ? plainSymbols(st.teach.why)
+            : !step
+              ? 'Clean is the simulated reference. Tap a label to hide a trace or touch the plot to read a sample.'
+              : opt
+                ? r.optimal.label
+                : 'The Wiener filter uses future samples. Compare this offline result with the complete chain.') +
+          '</p>',
       ) +
-      extra
+      details(
+        'Technical details',
+        (st ? '<h3>' + plainSymbols(st.label) + '</h3><p>' + plainSymbols(st.teach.what) + '</p>' : '') +
+          math(
+            st
+              ? st.teach.formula
+              : !step
+                ? 'SNR = 10 log₁₀(Psignal / Pnoise)'
+                : opt
+                  ? 'MSE = Σ(y[n] − s[n])² / N'
+                  : 'H(f) = Sₛ(f) / (Sₛ(f) + Sₙ(f))',
+          ),
+      ) +
+      (extra ? details(opt ? 'Compare filters' : 'Frequency response', extra) : '')
     );
   }
   function signalInfo() {
@@ -1474,15 +1659,27 @@ export function mount(container, host, initial) {
       focused = keep ? tree.activeElement?.getAttribute('data-action') : null;
     s = sensors[idx];
     m = mcus[cfg.m];
-    d = design(s, m, {
-      rails: cfg.rails ? [3.3] : [3.3, 5],
-      mainsHz: cfg.hz ? 60 : 50,
-      protectAgainstSupplyFault: cfg.protect,
-      bmeIir: 2 ** cfg.iir,
-      ds18b20Bits: 9 + cfg.bits,
-    });
+    // Wire steps, tabs and sheets re-render often; the design only changes with the setup.
+    const designKey = [idx, cfg.m, cfg.rails, cfg.hz, cfg.protect, cfg.iir, cfg.bits].join();
+    if (designKey !== lastDesignKey) {
+      lastDesignKey = designKey;
+      d = design(s, m, {
+        rails: cfg.rails ? [3.3] : [3.3, 5],
+        mainsHz: cfg.hz ? 60 : 50,
+        protectAgainstSupplyFault: cfg.protect,
+        bmeIir: 2 ** cfg.iir,
+        ds18b20Bits: 9 + cfg.bits,
+      });
+      plan = wiringGuide(d, m);
+    }
     sim = d.simulation;
-    if (d.status === 'blocked' && ['wiring', 'lab', 'parts', 'firmware'].includes(page)) page = 'overview';
+    if (
+      (d.status === 'blocked' && ['lab', 'parts', 'circuit', 'firmware'].includes(page)) ||
+      (!plan && page === 'wiring')
+    ) {
+      page = 'overview';
+      history = [];
+    }
     applyTheme();
     let home = page === 'library',
       top = ['overview', 'lab', 'wiring'].includes(page),
@@ -1496,16 +1693,20 @@ export function mount(container, host, initial) {
       : '<div class=top>' +
         ic(android ? 'arrowback' : 'back', goBack, 'Back', 'disc').replace('<button', '<button id=back') +
         '<h3>' +
-        (sub ? 'SensorKit' : page === 'overview' ? 'Sensor details' : names[idx]) +
+        (sub ? 'SensorKit' : names[idx]) +
         '</h3>' +
-        (top && page !== 'wiring' && s.verification.status !== 'pending'
+        (top && s.verification.status !== 'pending'
           ? ic('filter', go('setup'), 'Board setup', 'disc')
           : '<div class=icon></div>') +
         '</div>';
     if (top && d.status !== 'blocked')
       head +=
         '<nav aria-label="Sensor views">' +
-        [['overview', 'Overview'], ['wiring', 'Wiring'], ...(sim ? [['lab', 'Filter Lab']] : [])]
+        [
+          ['overview', 'Overview'],
+          ...(plan ? [['wiring', 'Wiring']] : []),
+          ...(sim ? [['lab', 'Filter Lab']] : []),
+        ]
           .map(([p, l]) =>
             btn(l, go(p), p === page ? 'selected' : '').replace(
               '<button',
@@ -1514,21 +1715,23 @@ export function mount(container, host, initial) {
           )
           .join('') +
         '</nav>';
+    const guide = page === 'wiring' ? session.view(plan, s, m, warnings()) : null;
     let content = {
       library,
       overview,
       lab,
-      wiring,
+      wiring: () => guide.body,
+      circuit,
       evidence,
-      parts: () => title('Parts list') + row(m.name, d.parts.length + ' parts', 'line') + partGroups(),
+      parts: partsPage,
       setup: () => setup(),
       settings: () => setup(true),
       firmware: () =>
         title('Firmware') +
         linkRow('Board', m.name, go('setup'), 'chip') +
-        row('Connection', d.chain.at(-1)?.label || types[s.output.kind], 'line') +
+        row('Connection', d.adc ? (d.adc.channels ? adcPins() : d.adc.pinHint) : types[s.output.kind], 'line') +
         ey('Configuration') +
-        lines(d.firmware) +
+        lines([...(plan?.firmware || []), ...d.firmware]) +
         linkRow('Checks & sources', '', go('evidence'), 'book'),
       about,
       unknown: () =>
@@ -1539,20 +1742,29 @@ export function mount(container, host, initial) {
         btn('View sensors', go('library'), 'primary') +
         '</div>',
     }[page]();
-    let foot =
-      page === 'lab' && !labState && content.includes('class=track')
+    let foot = guide
+      ? guide.foot
+      : page === 'overview' && plan
         ? '<footer>' +
-          (step ? ic(android ? 'arrowback' : 'back', () => changeStep(step - 1), 'Previous stage') : '') +
-          ic('list', picker, 'All stages') +
           btn(
-            step === steps().length - 1 ? 'Start over' : 'Next stage ' + icon('arrow', 18),
-            () => changeStep((step + 1) % steps().length),
+            (session.active() ? 'Resume wiring' : 'Start wiring') + icon('arrow', 19),
+            go('wiring'),
             'primary',
           ) +
           '</footer>'
-        : page === 'setup'
-          ? '<footer>' + btn('View design', go('overview'), 'primary') + '</footer>'
-          : '';
+        : page === 'lab' && !labState && content.includes('class=track')
+          ? '<footer>' +
+            (step ? ic(android ? 'arrowback' : 'back', () => changeStep(step - 1), 'Previous stage') : '') +
+            ic('list', picker, 'All stages') +
+            btn(
+              step === steps().length - 1 ? 'Start over' : 'Next stage ' + icon('arrow', 18),
+              () => changeStep((step + 1) % steps().length),
+              'primary',
+            ) +
+            '</footer>'
+          : page === 'setup'
+            ? '<footer>' + btn('View design', go('overview'), 'primary') + '</footer>'
+            : '';
     el('ui').innerHTML =
       '<div id=body>' +
       head +
@@ -1564,11 +1776,13 @@ export function mount(container, host, initial) {
       foot +
       '</div><div id=popup></div>';
     if (home) refreshResults();
-    if (page === 'wiring') {
+    if (page === 'circuit') {
       repaint();
-      el('drawing').onscroll = () => {
-        planX = el('drawing').scrollLeft;
-        panState(el('drawing'));
+      const drawing = el('drawing');
+      drawing.onscroll = () => {
+        if (!drawing.isConnected) return;
+        planX = drawing.scrollLeft;
+        panState(drawing);
       };
     }
     if (page === 'lab' && marker !== null && el('cursor')) readAt();

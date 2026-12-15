@@ -34,6 +34,7 @@ describe('sensor database', () => {
 
   it('rejects numbers on a pending sensor', () => {
     const bad = JSON.parse(readFileSync(join(dir, 'adxl335.json'), 'utf8'));
+    bad.verification = { status: 'pending' };
     bad.sources = { ds: { title: 't', publisher: 'p', revision: 'r', url: 'https://example.com/x.pdf', readOn: '2026-12-04' } };
     bad.specs = { supplyVoltage: { typ: 3, unit: 'V', ref: { doc: 'ds', page: 1, where: 'x' } } };
     expect(Sensor.safeParse(bad).success).toBe(false);

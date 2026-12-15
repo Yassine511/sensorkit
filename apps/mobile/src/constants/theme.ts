@@ -1,16 +1,4 @@
-/**
- * SensorKit design tokens.
- *
- * Rules (do not break them in components):
- * - One accent (blue). It marks the selected state, the primary action and links. Nothing else.
- * - One grey family (cool). Every neutral below is from it.
- * - Shape: cards 20, tiles/inputs 12, tags 8, controls (chips, segments, buttons) are pills.
- * - Status colours always come with an icon and a label.
- * - Chart series colours are data colours (validated for colour-blind separation), never UI accents.
- *
- * Contrast (measured, WCAG 2.x): text 18.9 / 16.3, textSecondary 6.2 / 7.6,
- * textTertiary 5.4 / 5.7, accent text 6.0 / 6.7, white on accentSolid 6.0 / 5.0 (light / dark).
- */
+/** SensorKit native surfaces match the instrument’s paper, ink and orange accent. */
 
 import '@/global.css';
 
@@ -27,13 +15,13 @@ export const Colors = {
     border: '#E3E5EB',
     separator: '#ECEEF2',
     // text
-    text: '#0E1116',
-    textSecondary: '#5A6170',
+    text: '#191b1d',
+    textSecondary: '#5e6265',
     textTertiary: '#646A78',
     // accent
-    accent: '#2559D8',
-    accentSolid: '#2559D8',
-    accentMuted: '#E9EFFD',
+    accent: '#b3370b',
+    accentSolid: '#b3370b',
+    accentMuted: '#ffede5',
     onAccent: '#FFFFFF',
     // status
     success: '#1B7F3B',
@@ -55,7 +43,7 @@ export const Colors = {
     axis: '#C6CAD3',
     // legacy aliases kept for older components
     backgroundElement: '#FFFFFF',
-    backgroundSelected: '#E9EFFD',
+    backgroundSelected: '#ffede5',
   },
   dark: {
     background: '#131516',
@@ -64,12 +52,12 @@ export const Colors = {
     surfacePressed: '#252932',
     border: '#272B33',
     separator: '#22252D',
-    text: '#F2F4F7',
-    textSecondary: '#A2A9B6',
+    text: '#f8f8f6',
+    textSecondary: '#b4b8ba',
     textTertiary: '#8A91A0',
-    accent: '#6E9BFF',
-    accentSolid: '#3466E6',
-    accentMuted: '#1A2547',
+    accent: '#ff8b60',
+    accentSolid: '#b3370b',
+    accentMuted: '#472719',
     onAccent: '#FFFFFF',
     success: '#4CC46F',
     successMuted: '#14271B',
@@ -87,7 +75,7 @@ export const Colors = {
     grid: '#22252D',
     axis: '#3A3F4A',
     backgroundElement: '#15171C',
-    backgroundSelected: '#1A2547',
+    backgroundSelected: '#472719',
   },
 } as const;
 

@@ -2,7 +2,7 @@
   "expo": {
     "name": "SensorKit",
     "slug": "sensorkit",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "default",
     "icon": "./assets/images/sensorkit.png",
     "scheme": "sensorkit",
@@ -15,12 +15,12 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/signal.png",
-        "backgroundColor": "#ff5b22",
-        "monochromeImage": "./assets/images/signal.png"
+        "backgroundColor": "#ff5a20",
+        "monochromeImage": "./assets/images/signal-mono.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.sensorkit.dsp",
-      "versionCode": 1
+      "versionCode": 2
     },
     "web": {
       "output": "server",

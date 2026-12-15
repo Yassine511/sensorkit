@@ -1,33 +1,44 @@
-# SensorKit (working name)
+# SensorKit
 
-Pick a sensor, your MCU and your supply: get the wiring, divider / level shifter, analog filters with real part values, and the signal before and after each filter. Every number links to the datasheet page it came from.
+Choose your sensor and development board, then follow one connection at a time. Tap the photo to inspect the pins. The parts list explains how each component was selected. Filter Lab compares simulated signals before and after each stage.
 
-- Design brief and engineering math: [docs/DESIGN.md](docs/DESIGN.md)
-- First 10 sensors with sources: [docs/SENSORS.md](docs/SENSORS.md)
+- [Board variants, guided wiring and photo sources](docs/HARDWARE.md)
+- [Design brief and engineering math](docs/DESIGN.md)
+- [Initial sensor sources](docs/SENSORS.md)
 
 ## Download
+
+The linked Android build predates guided wiring. Use the local development commands below for the current version.
 
 **Android:** [SensorKit APK](https://expo.dev/artifacts/eas/UubNQzLQN7P7Bvxt6ccJ6GYeoqgP3mw2FW5Be5XL5dI.apk) ([build page with QR code](https://expo.dev/accounts/yassine123456777/projects/sensorkit/builds/2fafba32-82f8-44be-b076-b3ef95a0504d)). Open the link on the phone and allow installs from your browser when Android asks.
 
 ## Screenshots
 
-**Sensors, wiring and the Filter Lab.** Pick a sensor from the library, see the circuit drawn from the design and tap any part for why it is there, the formula that sized it and the datasheet page it comes from. The Filter Lab steps through each filter stage on a synthetic signal.
+The same SGP30 data connection on the ESP32-S3 and STM32F030 boards is shown alongside the library.
 
 <p>
-  <img src="docs/screenshots/sensors-light.png" alt="Sensor library in light mode: default board card for the ESP32-S3, search, category filter and sensors with verification badges" width="32%">
-  <img src="docs/screenshots/wiring-ad8232-light.png" alt="AD8232 wiring with capacitor LP-C2 selected: its role, sizing formula and the datasheet page it comes from" width="32%">
-  <img src="docs/screenshots/filters-light.png" alt="AD8232 Filter Lab, stage 3 of 7: Sallen-Key low-pass with input, clean and output traces and the SNR before and after" width="32%">
+  <img src="docs/screenshots/sensors-light.png" alt="Sensor library with the default ESP32-S3" width="32%">
+  <img src="docs/screenshots/wiring-sgp30-light.png" alt="SGP30 data wire to GPIO8 on ESP32-S3" width="32%">
+  <img src="docs/screenshots/wiring-sgp30-stm.png" alt="SGP30 data wire to PA10 on STM32F030" width="32%">
 </p>
 
-**Dark mode:**
+An assembled breakout, a component calculation and a filter stage
+
+<p>
+  <img src="docs/screenshots/wiring-ad8232-light.png" alt="AD8232 SparkFun breakout power pins" width="32%">
+  <img src="docs/screenshots/cutoff.png" alt="LM35 capacitor and cutoff calculation" width="32%">
+  <img src="docs/screenshots/filters-light.png" alt="Filter Lab showing the change in signal-to-noise ratio" width="32%">
+</p>
+
+### Dark mode
 
 <p>
   <img src="docs/screenshots/sensors-dark.png" alt="Sensor library in dark mode" width="32%">
-  <img src="docs/screenshots/wiring-lm35-dark.png" alt="LM35 wiring in dark mode with divider resistor R1 selected and its divider formula" width="32%">
-  <img src="docs/screenshots/filter-lab-dark.png" alt="AD8232 Filter Lab in dark mode: best candidate among the swept filters, with output SNR against the full chain" width="32%">
+  <img src="docs/screenshots/wiring-lm35-dark.png" alt="LM35 resistor R1 between the output and shared breadboard row" width="32%">
+  <img src="docs/screenshots/filter-lab-dark.png" alt="Best simulated filter for the AD8232 example" width="32%">
 </p>
 
-All signals in the app are synthetic and labelled as such. Screenshots are from the web build at phone size (`npm run mobile`, then `w`).
+Screenshots are from the exported web app at phone size. All signals are synthetic.
 
 ## Layout
 | Path | What |

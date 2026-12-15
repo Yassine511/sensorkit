@@ -242,8 +242,8 @@ See `docs/SENSORS.md` for the sourced table. They were chosen so that each one e
 | 6 | ADI AD8232 | biopotential chain, HP/LP/notch, the full Filter Lab | partial (Rev. A) |
 | 7 | MyoWare 2.0 | EMG band-pass 20.8–498.4 Hz, envelope 3.6 Hz | partial (unit missing on Z_in) |
 | 8 | TDK MPU-6050 | I²C level shifting, on-chip DLPF table, digital vs analog filtering | partial (Rev. 3.1) |
-| 9 | ADI ADXL335 | expected (to confirm): ratiometric analog output, capacitor-set bandwidth | **pending** (datasheet not reachable today) |
-| 10 | ADI MAX30102 | expected (to confirm): PPG, separate LED supply, low-voltage I²C | **pending** (datasheet not reachable today) |
+| 9 | ADI ADXL335 | ratiometric analog output on three ADC inputs, capacitor-set bandwidth (32 kΩ × 0.1 µF = 50 Hz) | partial (Rev. A) |
+| 10 | ADI MAX30102 | module with on-board HR/SpO₂ MCU, level-shifted I²C pull-ups to VCC | partial (Rev 1, module wiki) |
 
 ---
 

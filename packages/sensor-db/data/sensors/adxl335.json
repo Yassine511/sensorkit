@@ -1,17 +1,81 @@
 {
   "id": "adxl335",
-  "name": "ADXL335 3-axis analog accelerometer",
-  "manufacturer": "Analog Devices",
+  "name": "ADXL335 3-axis analog accelerometer on Adafruit breakout",
+  "manufacturer": "Analog Devices (chip), Adafruit (breakout)",
   "category": "motion",
   "measurand": "Acceleration (3 axes)",
-  "level": "ic",
+  "level": "module",
   "output": { "kind": "analog-voltage", "ratiometric": true },
   "verification": {
-    "status": "pending",
-    "notes": "Datasheet not yet read: analog.com timed out on 2026-12-04 and no mirror was reachable. No specs are stored until the PDF is read. Why it is on the list (expected, to confirm from the datasheet): an analog, supply-ratiometric output whose bandwidth is set by user capacitors, a good RC-filter demo. The ratiometric flag below is also unconfirmed."
+    "status": "partial",
+    "checkedOn": "2026-12-15",
+    "notes": "Chip values read from Rev. A (SparkFun mirror; analog.com timed out). Board values from the Adafruit product page and guide. Adafruit publishes no ADXL335 schematic, so the regulator part and the Test-pin network are unconfirmed; the pin order was read from the board silkscreen in the product photo."
   },
-  "sources": {},
-  "specs": {},
-  "referenceCircuits": [],
-  "notes": [{ "text": "Canonical URL to read: https://www.analog.com/media/en/technical-documentation/data-sheets/ADXL335.pdf" }]
+  "sources": {
+    "ds": {
+      "title": "ADXL335 Small, Low Power, 3-Axis ±3 g Accelerometer",
+      "publisher": "Analog Devices",
+      "revision": "A (7/09)",
+      "url": "https://www.analog.com/media/en/technical-documentation/data-sheets/ADXL335.pdf",
+      "readFrom": "https://cdn.sparkfun.com/assets/c/c/c/4/b/ADXL335.pdf",
+      "readOn": "2026-12-15",
+      "supersededCheck": "Compare against the current revision on analog.com when reachable."
+    },
+    "board": {
+      "title": "ADXL335 triple-axis accelerometer breakout, product 163",
+      "publisher": "Adafruit Industries",
+      "revision": "Product page, PCB updated November 2022",
+      "url": "https://www.adafruit.com/product/163",
+      "readOn": "2026-12-15"
+    },
+    "guide": {
+      "title": "Adafruit Analog Accelerometer Breakouts, Arduino Wiring",
+      "publisher": "Adafruit Industries",
+      "revision": "Web guide, read 2026-12-15",
+      "url": "https://learn.adafruit.com/adafruit-analog-accelerometer-breakouts/arduino-wiring",
+      "readOn": "2026-12-15"
+    }
+  },
+  "specs": {
+    "supplyVoltage": { "min": 1.8, "max": 3.6, "unit": "V", "conditions": "Chip VS. On the Adafruit board this is the 3Vo pin.", "ref": { "doc": "ds", "page": 3, "where": "Table 1, Power Supply, Operating Voltage Range" } },
+    "supplyVoltageAbsMax": { "min": -0.3, "max": 3.6, "unit": "V", "ref": { "doc": "ds", "page": 4, "where": "Table 2 Absolute Maximum Ratings, VS" } },
+    "supplyCurrent": { "typ": 350e-6, "unit": "A", "conditions": "VS = 3 V", "ref": { "doc": "ds", "page": 3, "where": "Table 1, Power Supply, Supply Current" } },
+    "measurementRange": { "min": 3, "typ": 3.6, "unit": "g", "conditions": "Each axis", "note": "± value", "ref": { "doc": "ds", "page": 3, "where": "Table 1, Sensor Input, Measurement Range" } },
+    "sensitivity": { "min": 0.27, "typ": 0.3, "max": 0.33, "unit": "V/g", "conditions": "VS = 3 V, each axis", "note": "Ratiometric to VS (Table 1 note 2; p. 12: 360 mV/g typ at 3.6 V).", "ref": { "doc": "ds", "page": 3, "where": "Table 1, Sensitivity at XOUT, YOUT, ZOUT" } },
+    "zeroGBiasXY": { "min": 1.35, "typ": 1.5, "max": 1.65, "unit": "V", "conditions": "VS = 3 V", "note": "Ratiometric: nominally VS/2 at any supply (p. 12).", "ref": { "doc": "ds", "page": 3, "where": "Table 1, 0 g Voltage at XOUT, YOUT" } },
+    "zeroGBiasZ": { "min": 1.2, "typ": 1.5, "max": 1.8, "unit": "V", "conditions": "VS = 3 V", "ref": { "doc": "ds", "page": 3, "where": "Table 1, 0 g Voltage at ZOUT" } },
+    "noiseDensityXY": { "typ": 150e-6, "unit": "g/√Hz", "conditions": "rms", "ref": { "doc": "ds", "page": 3, "where": "Table 1, Noise Density XOUT, YOUT" } },
+    "noiseDensityZ": { "typ": 300e-6, "unit": "g/√Hz", "conditions": "rms", "ref": { "doc": "ds", "page": 3, "where": "Table 1, Noise Density ZOUT" } },
+    "bandwidthXY": { "typ": 1600, "unit": "Hz", "conditions": "No external filter", "ref": { "doc": "ds", "page": 3, "where": "Table 1, Bandwidth XOUT, YOUT" } },
+    "bandwidthZ": { "typ": 550, "unit": "Hz", "conditions": "No external filter", "ref": { "doc": "ds", "page": 3, "where": "Table 1, Bandwidth ZOUT" } },
+    "rFilt": { "min": 27200, "typ": 32000, "max": 36800, "unit": "Ω", "note": "32 kΩ ± 15 %: the output resistance that forms the low-pass with CX, CY, CZ.", "ref": { "doc": "ds", "page": 3, "where": "Table 1, RFILT Tolerance" } },
+    "minFilterCapacitor": { "min": 0.0047e-6, "unit": "F", "ref": { "doc": "ds", "page": 11, "where": "Setting the Bandwidth Using CX, CY, and CZ" } },
+    "outputSwingLow": { "typ": 0.1, "unit": "V", "conditions": "VS = 3 V, no load", "ref": { "doc": "ds", "page": 3, "where": "Table 1, Output Amplifier, Output Swing Low" } },
+    "outputSwingHigh": { "typ": 2.8, "unit": "V", "conditions": "VS = 3 V, no load", "ref": { "doc": "ds", "page": 3, "where": "Table 1, Output Amplifier, Output Swing High" } },
+    "turnOnTime": { "typ": 1e-3, "unit": "s", "conditions": "No external filter", "note": "About 160 × C (µF) + 1 ms with filter capacitors.", "ref": { "doc": "ds", "page": 3, "where": "Table 1, Turn-On Time and note 7" } },
+    "boardVinMax": { "max": 5, "unit": "V", "conditions": "Vin, regulated to 3.3 V on the board", "ref": { "doc": "board", "page": 1, "where": "Product description" } },
+    "boardFilterCapacitor": { "typ": 0.1e-6, "unit": "F", "conditions": "Fitted on X, Y and Z", "note": "Adafruit: 0.1 µF for a 50 Hz bandwidth.", "ref": { "doc": "board", "page": 1, "where": "Product description" } }
+  },
+  "referenceCircuits": [
+    {
+      "name": "Supply decoupling",
+      "description": "A single 0.1 µF capacitor close to the supply pins decouples the accelerometer in most applications.",
+      "components": [{ "ref": "CDC", "value": 0.1e-6, "unit": "F" }],
+      "ref": { "doc": "ds", "page": 11, "where": "Power Supply Decoupling" }
+    }
+  ],
+  "notes": [
+    { "text": "F−3dB = 1 / (2π × 32 kΩ × C(X,Y,Z)), or simply 5 µF / C.", "ref": { "doc": "ds", "page": 11, "where": "Setting the Bandwidth Using CX, CY, and CZ" } },
+    { "text": "Output sensitivity and the 0 g bias are ratiometric: they scale with VS, and the 0 g output is nominally VS/2. Noise in volts is not ratiometric.", "ref": { "doc": "ds", "page": 12, "where": "Use with Operating Voltages Other Than 3 V" } },
+    { "text": "ST can be left open-circuit or connected to COM in normal use. Never take it above VS + 0.3 V.", "ref": { "doc": "ds", "page": 11, "where": "Self-Test" } },
+    { "text": "For 3.3 V microcontrollers, connect the 3Vo pin to the 3.3 V supply.", "ref": { "doc": "guide", "page": 1, "where": "Arduino Wiring" } },
+    { "text": "Board pins in silkscreen order: Vin, 3Vo, GND, Zout, Yout, Xout, Test." }
+  ],
+  "tables": {
+    "filterCapacitors": {
+      "columns": ["bandwidthHz", "capacitorF"],
+      "rows": [[1, 4.7e-6], [10, 0.47e-6], [50, 0.1e-6], [100, 0.05e-6], [200, 0.027e-6], [500, 0.01e-6]],
+      "ref": { "doc": "ds", "page": 11, "where": "Table 4 Filter Capacitor Selection, CX, CY, and CZ" }
+    }
+  }
 }

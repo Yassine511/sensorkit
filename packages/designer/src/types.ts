@@ -25,6 +25,8 @@ export interface Part {
   why: string;
   /** Mini-TeX: \frac{a}{b}, x_{sub}, x^{sup}, \sqrt{x}. Symbolic form first, then numbers. */
   formula?: string;
+  /** RC cutoff at the selected standard capacitor value, using maximum source resistance for a variable divider. */
+  cutoff?: { hz: number; targetHz: number; ohms: number; minimum: boolean };
   ref?: SourceLink;
 }
 
@@ -113,7 +115,16 @@ export interface Design {
   status: 'ok' | 'warnings' | 'blocked';
   summary: string;
   rail?: number;
-  adc?: { setting: string; vMax: number; totalError: number; ratio: number; inputReferredError: number; pinHint: string };
+  adc?: {
+    setting: string;
+    vMax: number;
+    totalError: number;
+    ratio: number;
+    inputReferredError: number;
+    pinHint: string;
+    /** Multi-output sensors (e.g. a 3-axis accelerometer): one direct ADC input per output. */
+    channels?: { name: string; sensorPin: string; pin: string; channel: string }[];
+  };
   parts: Part[];
   chain: ChainElement[];
   checks: Check[];
