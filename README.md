@@ -8,9 +8,7 @@ Choose your sensor and development board, then follow one connection at a time. 
 
 ## Download
 
-The linked Android build predates guided wiring. Use the local development commands below for the current version.
-
-**Android:** [SensorKit APK](https://expo.dev/artifacts/eas/UubNQzLQN7P7Bvxt6ccJ6GYeoqgP3mw2FW5Be5XL5dI.apk) ([build page with QR code](https://expo.dev/accounts/yassine123456777/projects/sensorkit/builds/2fafba32-82f8-44be-b076-b3ef95a0504d)). Open the link on the phone and allow installs from your browser when Android asks.
+**Android:** [SensorKit 1.1.0 APK](https://github.com/Yassine511/sensorkit/releases/download/v1.1.0/sensorkit-1.1.0.apk) from the [GitHub release](https://github.com/Yassine511/sensorkit/releases/tag/v1.1.0) ([EAS build page with QR code](https://expo.dev/accounts/yassine123456777/projects/sensorkit/builds/97792087-2277-42c9-8eff-fd952ff65b75)). Open the link on the phone and allow installs from your browser when Android asks.
 
 ## Screenshots
 
