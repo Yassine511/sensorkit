@@ -739,7 +739,7 @@ export function mount(container, host, initial) {
             : checks() +
               linkRow(
                 fitted ? 'Parts already fitted' : 'Parts list',
-                fitted ? 'Pull-ups on board' : String(plan?.external.length ?? d.parts.length),
+                fitted ? (d.adc?.channels ? 'Filter capacitors on board' : 'Pull-ups on board') : String(plan?.external.length ?? d.parts.length),
                 go('parts'),
                 'list',
               ) +

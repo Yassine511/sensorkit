@@ -73,6 +73,7 @@ for (const mcu of mcus) {
         ['Zout', esp ? 'GPIO4' : 'PA2'],
       ]);
       expect(g.external).toHaveLength(0);
+      expect(g.included.join(' ')).toContain('0.1 µF');
     });
 
     it('keeps 1-Wire data tied to the supply through the calculated pull-up', () => {

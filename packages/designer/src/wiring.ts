@@ -316,6 +316,9 @@ export function wiringGuide(d: Design, mcu: Mcu): WiringGuide | null {
               pin(ch.pin),
               'Join ' + ch.sensorPin + ' to ' + ch.pin + ' directly. No resistor: the board already filters each output.',
             );
+          included.push(
+            'The board already has a 0.1 µF filter capacitor on each output. No extra parts are needed.',
+          );
           firmware.push(
             'Read ' + d.adc.channels.map((ch) => ch.name + ' on ' + ch.pin).join(', ') + ' as analog inputs.',
           );
